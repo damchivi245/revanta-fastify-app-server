@@ -1,0 +1,135 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  password     String
+  firstName    String?
+  lastName     String?
+  address      String?
+  phone        String?
+  otp          String?
+  refreshToken String?
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  bookings Booking[]
+}
+
+model Car {
+  id           String   @id @default(uuid())
+  name         String
+  brand        String
+  model        String
+  year         String
+  price        Float
+  seats        Int
+  transmission String
+  fuel         String
+  consumption  String
+  content      String   @db.VarChar(255)
+  image        String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  colors   CarColor[]
+
+  bookings Booking[]
+  cars     CarAmenities[]
+}
+
+model CarColor {
+  id    String @id @default(uuid())
+  carId String
+  car   Car    @relation(fields: [carId], references: [id], onDelete: Cascade)
+  color String
+  texture String // Đường dẫn đến texture của màu (nếu có)
+}
+
+model Amenities {
+  id   String @id @default(uuid())
+  name String
+
+  cars CarAmenities[]
+}
+
+model CarAmenities {
+  carId       String
+  amenitiesId String
+  car         Car       @relation(fields: [carId], references: [id], onDelete: Cascade)
+  amenity     Amenities @relation(fields: [amenitiesId], references: [id], onDelete: Cascade)
+
+  @@id([carId, amenitiesId])
+}
+
+model Booking {
+  id         String        @id @default(uuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id])
+  carId      String
+  car        Car           @relation(fields: [carId], references: [id])
+  startDate  DateTime
+  endDate    DateTime
+  status     BookingStatus @default(PENDING)
+  otp        String?
+  otpExpires DateTime?
+  createdAt  DateTime      @default(now())
+
+  payment Payment?
+}
+
+enum CarStatus {
+  AVAILABLE
+  RENTED
+  MAINTENANCE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model Payment {
+  id        String        @id @default(uuid())
+  bookingId String        @unique
+  booking   Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  amount    Float
+  status    PaymentStatus @default(PENDING)
+  method    PaymentMethod
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  CASH
+  CREDIT_CARD
+  BANK_TRANSFER
+  PAYPAL
+}
