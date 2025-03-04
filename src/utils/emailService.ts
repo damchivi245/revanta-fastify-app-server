@@ -13,11 +13,12 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-export const sendOTP = async (email: string, otp: string) => {
+export const sendOTP = async (email: string, otp: string, expiresIn: Date) => {
   await transporter.sendMail({
     from: process.env.EMAIL_USER,
     to: email,
     subject: "Authentication OTP",
-    text: `Your OTP is: ${otp}`,
+    text: `Your OTP is: ${otp}
+    \nThis OTP will expire at: ${expiresIn}`,
   });
 };

@@ -6,12 +6,7 @@ import {
   refreshTokenService,
 } from "../services/auth.service";
 import { tryCatchWrapper } from "../utils/tryCatchWrapper";
-import { FastifyTypedRequest } from "../types/types";
-
-interface UserBody {
-  email: string;
-  password: string;
-}
+import { CreateUserInput, LoginUserInput } from "../models/user.schema";
 
 interface VerifyOTPBody {
   email: string;
@@ -23,21 +18,19 @@ interface RefreshTokenBody {
 }
 
 const registerUser = async (
-  request: FastifyRequest<{ Body: UserBody }>,
+  request: FastifyRequest<{ Body: CreateUserInput }>,
   reply: FastifyReply
 ) => {
-  const { email, password } = request.body;
-  const result = await registerUserService({ email, password, role: "USER" });
+  const result = await registerUserService(request.body);
 
   return reply.send(result);
 };
 
 const loginUser = async (
-  request: FastifyRequest<{ Body: UserBody }>,
+  request: FastifyRequest<{ Body: LoginUserInput }>,
   reply: FastifyReply
 ) => {
-  const { email, password } = request.body;
-  const result = await loginUserService({ email, password });
+  const result = await loginUserService(request.body);
   return reply.send(result);
 };
 
@@ -45,8 +38,7 @@ const verifyOTP = async (
   request: FastifyRequest<{ Body: VerifyOTPBody }>,
   reply: FastifyReply
 ) => {
-  const { email, otp } = request.body;
-  const result = await verifyOTPService(email, otp);
+  const result = await verifyOTPService(request.body.email, request.body.otp);
   return reply.send(result);
 };
 
@@ -54,8 +46,7 @@ const refreshToken = async (
   request: FastifyRequest<{ Body: RefreshTokenBody }>,
   reply: FastifyReply
 ) => {
-  const { refreshToken } = request.body;
-  const result = await refreshTokenService(refreshToken);
+  const result = await refreshTokenService(request.body.refreshToken);
   return reply.send(result);
 };
 

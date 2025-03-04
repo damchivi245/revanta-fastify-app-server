@@ -13,14 +13,6 @@ export type auth = {
   password: string;
 };
 
-export interface FastifyTypedRequest<
-  P = {}, // Params (URL Parameters)
-  Q = {}, // Query (URL Query Strings)
-  B = {}, // Body (Request Body)
-  H = {} // Headers (Request Headers)
-> {
-  Params: P;
-  Querystring: Q;
-  Body: B;
-  Headers: H;
+export interface IdParams {
+  id: string;
 }

@@ -21,22 +21,27 @@ const emailSchema = z
 // Schema dùng chung cho số điện thoại
 const phoneSchema = z
   .string()
-  .regex(/^\+?[0-9]{10,15}$/, "Invalid phone number format")
   .optional()
-  .nullable();
-
+  .nullable()
+  .refine(
+    (val) =>
+      val === null ||
+      (typeof val === "string" && /^\+?[0-9]{10,15}$/.test(val)),
+    "Invalid phone number format"
+  );
 // Schema tạo user
 export const createUserSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   firstName: z.string().optional().nullable(),
   lastName: z.string().optional().nullable(),
-  refreshToken: z.string().optional().nullable(),
   address: z.string().optional().nullable(),
-  phone: phoneSchema,
-  role: z.nativeEnum(Role, {
-    errorMap: () => ({ message: "Role must be either 'USER' or 'ADMIN'" }),
-  }),
+  phone: phoneSchema.optional(),
+  role: z
+    .nativeEnum(Role, {
+      errorMap: () => ({ message: "Role must be either 'USER' or 'ADMIN'" }),
+    })
+    .optional(),
 });
 
 // Schema đăng nhập
@@ -45,6 +50,20 @@ export const loginUserSchema = z.object({
   password: passwordSchema,
 });
 
+// Schema cập nhật user
+export const updateUserSchema = z.object({
+  firstName: z.string().optional().nullable(),
+  lastName: z.string().optional().nullable(),
+  address: z.string().optional().nullable(),
+  phone: phoneSchema,
+  role: z
+    .nativeEnum(Role, {
+      errorMap: () => ({ message: "Role must be either 'USER' or 'ADMIN'" }),
+    })
+    .optional(),
+});
+
 // Infer type từ schema
 export type LoginUserInput = z.infer<typeof loginUserSchema>;
 export type CreateUserInput = z.infer<typeof createUserSchema>;
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;

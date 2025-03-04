@@ -27,6 +27,7 @@ model User {
   address      String?
   phone        String?
   otp          String?
+  otpExpires DateTime?
   refreshToken String?
   role         Role     @default(USER)
   createdAt    DateTime @default(now())
@@ -48,20 +49,13 @@ model Car {
   consumption  String
   content      String   @db.VarChar(255)
   image        String
+  status        CarStatus @default(AVAILABLE)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-  colors   CarColor[]
+  colors   String[]
 
   bookings Booking[]
   cars     CarAmenities[]
-}
-
-model CarColor {
-  id    String @id @default(uuid())
-  carId String
-  car   Car    @relation(fields: [carId], references: [id], onDelete: Cascade)
-  color String
-  texture String // Đường dẫn đến texture của màu (nếu có)
 }
 
 model Amenities {
@@ -102,7 +96,7 @@ enum CarStatus {
   MAINTENANCE
 }
 
-enum BookingStatus {
+ enum BookingStatus {
   PENDING
   CONFIRMED
   CANCELLED

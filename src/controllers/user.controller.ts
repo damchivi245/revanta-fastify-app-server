@@ -1,14 +1,13 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { tryCatchWrapper } from "../utils/tryCatchWrapper";
 import { UserService } from "../services/user.service";
-
-interface IdParams {
-  id: string;
-}
+import { UpdateUserInput } from "../models/user.schema";
+import { IdParams } from "../types/types";
 
 export interface UserQuery {
   email?: string;
   phone?: string;
+  address?: string;
   firstName?: string;
   lastName?: string;
 }
@@ -22,9 +21,9 @@ const getUser = async (
   request: FastifyRequest<{ Querystring: UserQuery }>,
   reply: FastifyReply
 ) => {
-  const { firstName, lastName, phone, email } = request.query;
+  const { firstName, lastName, phone, email, address } = request.query;
 
-  if (!firstName && !lastName && !phone && !email) {
+  if (!firstName && !lastName && !phone && !email && !address) {
     return reply
       .status(400)
       .send({ success: false, message: "Missing search parameters" });
@@ -39,14 +38,16 @@ const getUserById = async (
   reply: FastifyReply
 ) => {
   const { id } = request.params;
-
-  if (!id || typeof id !== "string") {
-    return reply
-      .status(400)
-      .send({ success: false, message: "Invalid ID format" });
-  }
-
   const result = await UserService.getUserById(id);
+  return reply.send(result);
+};
+
+const updateUserById = async (
+  request: FastifyRequest<{ Params: IdParams; Body: UpdateUserInput }>,
+  reply: FastifyReply
+) => {
+  const { id } = request.params;
+  const result = await UserService.updateUserById(id, request.body);
   return reply.send(result);
 };
 
@@ -54,6 +55,7 @@ const userController = {
   getAllUsers: tryCatchWrapper(getAllUsers),
   getUser: tryCatchWrapper(getUser),
   getUserById: tryCatchWrapper(getUserById),
+  updateUserById: tryCatchWrapper(updateUserById),
 };
 
 export default userController;

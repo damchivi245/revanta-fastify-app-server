@@ -11,7 +11,10 @@ export default async function userRoutes(fastify: FastifyInstance) {
       user.get("/user", userController.getUser);
       user.get("/:id", userController.getUserById);
 
-      //   auth.post("/login", userController);
+      /**
+       * 📌 PATCH Method
+       */
+      user.patch("/:id", userController.updateUserById);
     },
     { prefix: "/api/users" }
   );

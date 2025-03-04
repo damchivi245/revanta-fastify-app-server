@@ -22,16 +22,19 @@ export const registerUserService = async (userData: CreateUserInput) => {
     data: {
       ...validatedData,
       password: hashedPassword,
+      role: "USER",
     },
   });
 
   const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const otpExpires = new Date(Date.now() + 5 * 60 * 1000);
+
   await prisma.user.update({
     where: { email: validatedData.email },
-    data: { otp: hashOTP(otp) },
+    data: { otp: hashOTP(otp), otpExpires },
   });
 
-  await sendOTP(validatedData.email, otp);
+  await sendOTP(validatedData.email, otp, otpExpires);
 
   return createResponse(true, "OTP has been sent to your email", user);
 };

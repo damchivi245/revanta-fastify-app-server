@@ -1,7 +1,6 @@
 import { PrismaClient } from "@prisma/client";
-import { CreateUserInput } from "../models/user.schema";
+import { UpdateUserInput, updateUserSchema } from "../models/user.schema";
 import { createResponse } from "../utils/response";
-import { UserQuery } from "../controllers/user.controller";
 
 const prisma = new PrismaClient();
 
@@ -22,12 +21,15 @@ const getAllUsers = async () => {
     },
   });
   if (users.length === 0) {
-    return createResponse(false, "User not found", null);
+    return createResponse(false, "Data is empty", null);
   }
   return createResponse(true, "Fetched all users successfully", users);
 };
 
-const getUser = async (request: UserQuery) => {
+/**
+ * 📌 Lấy thông tin người dùng theo điều kiện
+ */
+const getUser = async (request: UpdateUserInput) => {
   const filters = Object.fromEntries(
     Object.entries(request).filter(
       ([_, value]) => value !== undefined && value !== ""
@@ -64,7 +66,15 @@ const getUser = async (request: UserQuery) => {
  * 📌 Lấy thông tin người dùng theo ID
  */
 const getUserById = async (userId: string) => {
-  const user = await prisma.user.findUnique({
+  // Kiểm tra user có tồn tại không
+  const existingUser = await prisma.user.findUnique({
+    where: { id: userId },
+  });
+
+  if (!existingUser) {
+    return createResponse(false, "User not found", null);
+  }
+  const fecthUser = await prisma.user.findUnique({
     where: { id: userId },
     select: {
       id: true,
@@ -80,23 +90,33 @@ const getUserById = async (userId: string) => {
     },
   });
 
-  if (!user) {
-    return createResponse(false, "User not found", null);
-  }
-
-  return createResponse(true, "User found", user);
+  return createResponse(true, "User has been found", fecthUser);
 };
 
 /**
  * 📌 Cập nhật thông tin người dùng theo ID
  */
-const updateUserById = async (
-  userId: string,
-  updateData: Partial<CreateUserInput>
-) => {
-  const user = await prisma.user.update({
+const updateUserById = async (userId: string, updateData: UpdateUserInput) => {
+  const parseResult = updateUserSchema.safeParse(updateData);
+  if (!parseResult.success) {
+    return createResponse(
+      false,
+      "Invalid input data",
+      parseResult.error.format()
+    );
+  }
+
+  // Kiểm tra user có tồn tại không
+  const existingUser = await prisma.user.findUnique({
     where: { id: userId },
-    data: updateData,
+  });
+
+  if (!existingUser) {
+    return createResponse(false, "User not found", null);
+  }
+  const updatedUser = await prisma.user.update({
+    where: { id: userId },
+    data: parseResult.data,
     select: {
       id: true,
       email: true,
@@ -109,7 +129,11 @@ const updateUserById = async (
     },
   });
 
-  return createResponse(true, "User updated successfully", user);
+  return createResponse(
+    true,
+    "User has been updated successfully.",
+    updatedUser
+  );
 };
 
 export const UserService = {
