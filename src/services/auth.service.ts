@@ -34,7 +34,7 @@ export const registerUserService = async (userData: CreateUserInput) => {
     data: { otp: hashOTP(otp), otpExpires },
   });
 
-  await sendOTP(validatedData.email, otp, otpExpires);
+  await sendOTP(validatedData.email, otp);
 
   return createResponse(true, "OTP has been sent to your email", user);
 };
@@ -42,33 +42,58 @@ export const registerUserService = async (userData: CreateUserInput) => {
 /**
  * 📌 Đăng nhập
  */
-export const loginUserService = async (userData: LoginUserInput) => {
+export const loginUserService = async (
+  userData: LoginUserInput,
+  reply: any
+) => {
+  if (!process.env.REFRESH_SECRET_KEY || !process.env.SECRET_KEY) {
+    throw new Error("Missing JWT secret keys in environment variables");
+  }
+
+  // Tìm user trong database
   const user = await prisma.user.findUnique({
     where: { email: userData.email },
   });
+
+  // Kiểm tra user có tồn tại & mật khẩu có đúng không
   if (!user || !(await verifyPassword(userData.password, user.password))) {
-    return { success: false, message: "Email or password is incorrect" };
+    return createResponse(false, "Email or password is incorrect", null);
   }
 
-  const refreshToken = jwt.sign(
-    { id: user.id },
-    process.env.REFRESH_SECRET_KEY!,
-    { expiresIn: "7d" }
-  );
+  // Tạo Access Token
   const accessToken = jwt.sign(
     { id: user.id, role: user.role },
-    process.env.SECRET_KEY!,
+    process.env.SECRET_KEY,
     { expiresIn: "1h" }
   );
 
-  await prisma.user.update({
-    where: { email: userData.email },
-    data: { refreshToken },
+  // Tạo Refresh Token
+  const refreshToken = jwt.sign(
+    { id: user.id },
+    process.env.REFRESH_SECRET_KEY,
+    { expiresIn: "7d" }
+  );
+
+  // Cập nhật refreshToken trong DB nếu hệ thống cần lưu
+  try {
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { refreshToken },
+    });
+  } catch (error) {
+    return createResponse(false, "Failed to update refresh token", {});
+  }
+
+  // Lưu Refresh Token vào HTTP-only Cookie (bảo mật hơn)
+  reply.setCookie("refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV, // Chỉ bật Secure khi ở production
+    sameSite: "strict",
+    path: "/",
+    maxAge: 7 * 24 * 60 * 60, // 7 ngày
   });
-  return createResponse(true, "Login successfully", {
-    accessToken,
-    refreshToken,
-  });
+
+  return createResponse(true, "Login successfully", { accessToken });
 };
 
 /**
@@ -92,25 +117,49 @@ export const verifyOTPService = async (email: string, otp: string) => {
 };
 
 /**
- * 📌 Xác thực refeshtoken
+ * 📌 Cấp lại refreshToken mới
  */
+
 export const refreshTokenService = async (refreshToken: string) => {
-  const decoded: any = jwt.verify(
-    refreshToken,
-    process.env.REFRESH_SECRET_KEY!
-  );
-  const user = await prisma.user.findUnique({ where: { id: decoded.id } });
+  try {
+    // Kiểm tra refreshToken hợp lệ
+    const decoded = jwt.verify(
+      refreshToken,
+      process.env.REFRESH_SECRET_KEY!
+    ) as jwt.JwtPayload;
 
-  if (!user || user.refreshToken !== refreshToken) {
-    return { success: false, message: "Refresh Token is not valid" };
+    const user = await prisma.user.findUnique({ where: { id: decoded.id } });
+
+    if (!user || user.refreshToken !== refreshToken) {
+      return createResponse(false, "Refresh Token is not valid", null);
+    }
+
+    // ✅ Tạo accessToken mới
+    const newAccessToken = jwt.sign(
+      { id: user.id, role: user.role },
+      process.env.SECRET_KEY!,
+      { expiresIn: "1h" }
+    );
+
+    // 🔥 Tùy chọn: Cập nhật refreshToken mới
+    const newRefreshToken = jwt.sign(
+      { id: user.id },
+      process.env.REFRESH_SECRET_KEY!,
+      { expiresIn: "7d" }
+    );
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { refreshToken: newRefreshToken },
+    });
+
+    return {
+      success: true,
+      message: "AccessToken reissued successfully",
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken, // Trả về refreshToken mới nếu cập nhật
+    };
+  } catch (error) {
+    return createResponse(false, "Invalid or expired refresh token", null);
   }
-
-  const newAccessToken = jwt.sign(
-    { id: user.id, role: user.role },
-    process.env.SECRET_KEY!,
-    { expiresIn: "1h" }
-  );
-  return createResponse(true, "AccessToken reissued successfully", {
-    accessToken: newAccessToken,
-  });
 };

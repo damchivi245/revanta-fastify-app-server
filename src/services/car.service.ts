@@ -81,7 +81,16 @@ const createCar = async (carData: CreateCarInput) => {
   if (existingCar) {
     return createResponse(false, `${existingCar.name} already exists.`, null);
   }
-  const car = await prisma.car.create({ data: validatedData });
+  const car = await prisma.car.create({
+    data: {
+      ...validatedData,
+      locations: {
+        create: validatedData.locations.map((loc) => ({
+          location: { connect: { id: loc.id } },
+        })),
+      },
+    },
+  });
   return createResponse(
     true,
     ` ${car.name} has been created successfully.`,
@@ -125,9 +134,18 @@ const updateCarById = async (carId: string, updateData: UpdateCarInput) => {
   if (!existingCar) {
     return createResponse(false, "Car not found", null);
   }
+
+  const duplicateCar = await prisma.car.findFirst({
+    where: { name: validatedParseResult.data.name },
+  });
+
+  if (duplicateCar) {
+    return createResponse(false, `Car "${duplicateCar.name}" already exists`);
+  }
+
   const updatedCar = await prisma.car.update({
     where: { id: carId },
-    data: validatedParseResult.data,
+    data: validatedParseResult,
   });
 
   return createResponse(

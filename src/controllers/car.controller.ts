@@ -3,13 +3,6 @@ import { tryCatchWrapper } from "../utils/tryCatchWrapper";
 import { CarService } from "../services/car.service";
 import { IdParams } from "../types/types";
 import { CreateCarInput, UpdateCarInput } from "../models/car.schema";
-export interface CarQuery {
-  name?: string;
-  brand?: string;
-  model?: string;
-  year?: string;
-  price?: number;
-}
 
 const getAllCars = async (_request: FastifyRequest, reply: FastifyReply) => {
   const result = await CarService.getAllCars();

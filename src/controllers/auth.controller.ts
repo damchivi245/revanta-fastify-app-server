@@ -1,4 +1,5 @@
 import { FastifyReply, FastifyRequest } from "fastify";
+import fastifyCookie from "fastify-cookie";
 import {
   registerUserService,
   loginUserService,
@@ -30,7 +31,8 @@ const loginUser = async (
   request: FastifyRequest<{ Body: LoginUserInput }>,
   reply: FastifyReply
 ) => {
-  const result = await loginUserService(request.body);
+  const result = await loginUserService(request.body, reply);
+
   return reply.send(result);
 };
 
@@ -42,11 +44,15 @@ const verifyOTP = async (
   return reply.send(result);
 };
 
-const refreshToken = async (
-  request: FastifyRequest<{ Body: RefreshTokenBody }>,
-  reply: FastifyReply
-) => {
-  const result = await refreshTokenService(request.body.refreshToken);
+const refreshToken = async (request: FastifyRequest, reply: FastifyReply) => {
+  const refreshToken = request.cookies.refreshToken; // Lấy từ cookie
+  if (!refreshToken) {
+    return reply
+      .status(400)
+      .send({ success: false, message: "Missing refresh token" });
+  }
+
+  const result = await refreshTokenService(refreshToken);
   return reply.send(result);
 };
 

@@ -49,29 +49,32 @@ model Car {
   consumption  String
   content      String   @db.VarChar(255)
   image        String
-  status        CarStatus @default(AVAILABLE)
+  status       CarStatus @default(AVAILABLE)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-  colors   String[]
+  colors       String[]
 
-  bookings Booking[]
-  cars     CarAmenities[]
+  bookings     Booking[]
+  
+  locations    CarLocation[]
 }
 
-model Amenities {
+model Locations {
   id   String @id @default(uuid())
   name String
 
-  cars CarAmenities[]
+  cars CarLocation[]
 }
 
-model CarAmenities {
-  carId       String
-  amenitiesId String
-  car         Car       @relation(fields: [carId], references: [id], onDelete: Cascade)
-  amenity     Amenities @relation(fields: [amenitiesId], references: [id], onDelete: Cascade)
+// Bảng trung gian để lưu mối quan hệ nhiều-nhiều
+model CarLocation {
+  carId      String
+  locationId String
 
-  @@id([carId, amenitiesId])
+  car      Car      @relation(fields: [carId], references: [id])
+  location Locations @relation(fields: [locationId], references: [id])
+
+  @@id([carId, locationId]) // Composite primary key
 }
 
 model Booking {

@@ -18,4 +18,10 @@ export const createBookingSchema = z
     path: ["endDate"],
   });
 
+export const verifyBookingOTPSchema = z.object({
+  bookingId: z.string().uuid(),
+  otp: z.string(),
+});
+
 export type BookingInput = z.infer<typeof createBookingSchema>;
+export type verifyBookingOTPInput = z.infer<typeof verifyBookingOTPSchema>;

@@ -59,7 +59,11 @@ const getUser = async (request: UpdateUserInput) => {
     return createResponse(false, "User not found", null);
   }
 
-  return createResponse(true, "Fetched user successfully", user);
+  return createResponse(
+    true,
+    `Fetched user "${user.email}" successfully`,
+    user
+  );
 };
 
 /*
@@ -74,7 +78,7 @@ const getUserById = async (userId: string) => {
   if (!existingUser) {
     return createResponse(false, "User not found", null);
   }
-  const fecthUser = await prisma.user.findUnique({
+  const fetchUser = await prisma.user.findUnique({
     where: { id: userId },
     select: {
       id: true,
@@ -90,7 +94,11 @@ const getUserById = async (userId: string) => {
     },
   });
 
-  return createResponse(true, "User has been found", fecthUser);
+  return createResponse(
+    true,
+    `User "${fetchUser?.email}" has been found`,
+    fetchUser
+  );
 };
 
 /**
@@ -131,7 +139,7 @@ const updateUserById = async (userId: string, updateData: UpdateUserInput) => {
 
   return createResponse(
     true,
-    "User has been updated successfully.",
+    `User ${updatedUser.email} has been updated successfully.`,
     updatedUser
   );
 };

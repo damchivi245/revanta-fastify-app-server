@@ -1,18 +1,22 @@
 import Fastify from "fastify";
-import dotenv from "dotenv";
-import corsPlugin from "./src/plugins/cors"; // Adjust the path as necessary
+import fastifyCookie from "fastify-cookie";
 
-import authRoutes from "./src/routes/auth.routes"; // Adjust the path as necessary
-import userRoutes from "./src/routes/user.routes"; // Adjust the path as necessary
-import carRoutes from "./src/routes/car.routes"; // Adjust the path as necessary
-import bookingRoutes from "./src/routes/booking.routes"; // Adjust the path as necessary
+import dotenv from "dotenv";
+import corsPlugin from "./src/plugins/cors";
+
+import authRoutes from "./src/routes/auth.routes";
+import userRoutes from "./src/routes/user.routes";
+import carRoutes from "./src/routes/car.routes";
+import bookingRoutes from "./src/routes/booking.routes";
+import paymentRoutes from "./src/routes/payment.routes";
+import locationRoutes from "./src/routes/location.routes";
 
 dotenv.config();
 
 const fastify = Fastify({
   logger: {
     transport: {
-      target: "pino-pretty", // Format log dễ đọc hơn
+      target: "pino-pretty",
       options: {
         colorize: true,
       },
@@ -26,12 +30,15 @@ fastify.get("/", async () => {
 
 // Register the CORS plugin
 fastify.register(corsPlugin);
+fastify.register(fastifyCookie);
 
 // routes
 fastify.register(authRoutes); // Register the auth routes
 fastify.register(userRoutes); // Register the user routes
 fastify.register(carRoutes); // Register the car routes
 fastify.register(bookingRoutes); // Register the booking routes
+fastify.register(paymentRoutes); // Register the payment routes
+fastify.register(locationRoutes); // Register the location routes
 
 const PORT = Number(process.env.PORT);
 
