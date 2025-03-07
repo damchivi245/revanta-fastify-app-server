@@ -1,10 +1,7 @@
+import { MultipartFile } from "@fastify/multipart";
 import { z } from "zod";
 
 // Schema cho Amenities
-export const amenitiesSchema = z.object({
-  id: z.string().uuid(),
-  name: z.string().min(1, "Amenity name is required"),
-});
 
 // Schema cho Locations
 export const createLocationsSchema = z.object({
@@ -13,12 +10,6 @@ export const createLocationsSchema = z.object({
 
 export const updateLocationsSchema = z.object({
   name: z.string().min(1, "Location name is required").optional(),
-});
-
-// Schema cho bảng liên kết CarAmenities
-export const carAmenitiesSchema = z.object({
-  carId: z.string().uuid(),
-  amenitiesId: z.string().uuid(),
 });
 
 // Enum cho trạng thái xe
@@ -89,11 +80,14 @@ export const updateCarSchema = z.object({
     .array(
       z.object({
         id: z.string().uuid(),
-        name: z.string(),
       })
     )
     .optional(),
 });
+
+export interface UpdateCarModel3DInput {
+  file: MultipartFile;
+}
 
 // Export type
 export type CreateCarInput = z.infer<typeof createCarSchema>;

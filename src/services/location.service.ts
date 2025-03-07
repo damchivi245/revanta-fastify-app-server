@@ -17,6 +17,7 @@ const getAllLocations = async () => {
   }
   return createResponse(true, "Locations fetched successfully", locations);
 };
+
 // 📌 Create Location
 const createLocation = async (createData: CreateLocationInput) => {
   const validatedParseResult = createLocationsSchema.safeParse(createData);

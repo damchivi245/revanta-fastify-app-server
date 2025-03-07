@@ -3,6 +3,7 @@ import { tryCatchWrapper } from "../utils/tryCatchWrapper";
 import { CarService } from "../services/car.service";
 import { IdParams } from "../types/types";
 import { CreateCarInput, UpdateCarInput } from "../models/car.schema";
+import { MultipartFile } from "@fastify/multipart";
 
 const getAllCars = async (_request: FastifyRequest, reply: FastifyReply) => {
   const result = await CarService.getAllCars();
@@ -63,13 +64,43 @@ const updateCarById = async (
   return reply.send(result);
 };
 
+const updateCarModel3d = async (
+  request: FastifyRequest<{ Params: IdParams }>,
+  reply: FastifyReply
+) => {
+  const { id } = request.params;
+  const file = await request.file();
+
+  if (!file) {
+    return reply.status(400).send({ error: "No file uploaded" });
+  }
+
+  const result = await CarService.updateCarModel3d(id, file);
+  return reply.send(result);
+};
+
+const deleteCarModel3d = async (
+  request: FastifyRequest<{ Params: IdParams }>,
+  reply: FastifyReply
+) => {
+  const { id } = request.params;
+
+  const result = await CarService.deleteCarModel3d(id);
+  return reply.send(result);
+};
+
 const carController = {
   getAllCars: tryCatchWrapper(getAllCars),
   getCars: tryCatchWrapper(getCars),
   getCarById: tryCatchWrapper(getCarById),
+
   createUser: tryCatchWrapper(createUser),
+
   updateCarById: tryCatchWrapper(updateCarById),
+  updateCarModel3d: tryCatchWrapper(updateCarModel3d),
+
   deleteCarById: tryCatchWrapper(deleteCarById),
+  deleteCarModel3d: tryCatchWrapper(deleteCarModel3d),
 };
 
 export default carController;

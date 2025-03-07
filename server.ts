@@ -3,6 +3,7 @@ import fastifyCookie from "fastify-cookie";
 
 import dotenv from "dotenv";
 import corsPlugin from "./src/plugins/cors";
+import fastifyMultipart from "@fastify/multipart";
 
 import authRoutes from "./src/routes/auth.routes";
 import userRoutes from "./src/routes/user.routes";
@@ -14,6 +15,7 @@ import locationRoutes from "./src/routes/location.routes";
 dotenv.config();
 
 const fastify = Fastify({
+  bodyLimit: 500 * 1024 * 1024,
   logger: {
     transport: {
       target: "pino-pretty",
@@ -28,9 +30,14 @@ fastify.get("/", async () => {
   return { message: "Hello Fastify!" };
 });
 
-// Register the CORS plugin
+// Register plugin
 fastify.register(corsPlugin);
 fastify.register(fastifyCookie);
+fastify.register(fastifyMultipart, {
+  limits: {
+    fileSize: 500 * 1024 * 1024, // 500MB
+  },
+});
 
 // routes
 fastify.register(authRoutes); // Register the auth routes

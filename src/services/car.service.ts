@@ -4,14 +4,32 @@ import {
   CreateCarInput,
   createCarSchema,
   UpdateCarInput,
+  UpdateCarModel3DInput,
   updateCarSchema,
 } from "../models/car.schema";
+import fs from "fs/promises";
+import path from "path";
+import mime from "mime-types";
+
+import { MultipartFile } from "@fastify/multipart";
 
 const prisma = new PrismaClient();
+const uploadModelDir = path.join(__dirname, "..", "uploads", "models");
+const MAX_MODEL_SIZE = 500 * 1024 * 1024;
 
 //📌 Lấy toàn bộ dữ liệu car
 const getAllCars = async () => {
-  const cars = await prisma.car.findMany();
+  const cars = await prisma.car.findMany({
+    include: {
+      locations: {
+        include: {
+          location: {
+            select: { name: true },
+          },
+        },
+      },
+    },
+  });
 
   if (cars.length === 0) {
     return createResponse(false, "Data is empty", null);
@@ -31,11 +49,20 @@ const getCarById = async (carId: string) => {
   if (!existingCar) {
     return createResponse(false, "Car not found", null);
   }
-  const fecthCar = await prisma.car.findUnique({
+  const fetchCar = await prisma.car.findUnique({
     where: { id: carId },
+    include: {
+      locations: {
+        include: {
+          location: {
+            select: { name: true }, // Chỉ lấy tên địa điểm
+          },
+        },
+      },
+    },
   });
 
-  return createResponse(true, "Car has been found", fecthCar);
+  return createResponse(true, "Car has been found", fetchCar);
 };
 
 /**
@@ -72,6 +99,7 @@ const getCars = async (request: CreateCarInput) => {
 const createCar = async (carData: CreateCarInput) => {
   const validatedData = createCarSchema.parse(carData);
 
+  // Kiểm tra xem xe có tồn tại chưa
   const existingCar = await prisma.car.findFirst({
     where: {
       name: validatedData.name,
@@ -81,19 +109,34 @@ const createCar = async (carData: CreateCarInput) => {
   if (existingCar) {
     return createResponse(false, `${existingCar.name} already exists.`, null);
   }
+
+  // Kiểm tra nếu locations tồn tại, nếu không thì đặt giá trị mặc định là []
+  const locationsData = validatedData.locations?.length
+    ? validatedData.locations.map((loc) => ({
+        location: { connect: { id: loc.id } },
+      }))
+    : [];
+
+  // Tạo xe
   const car = await prisma.car.create({
     data: {
       ...validatedData,
       locations: {
-        create: validatedData.locations.map((loc) => ({
-          location: { connect: { id: loc.id } },
-        })),
+        create: locationsData,
+      },
+    },
+    include: {
+      locations: {
+        include: {
+          location: true,
+        },
       },
     },
   });
+
   return createResponse(
     true,
-    ` ${car.name} has been created successfully.`,
+    `${car.name} has been created successfully.`,
     car
   );
 };
@@ -122,7 +165,7 @@ const updateCarById = async (carId: string, updateData: UpdateCarInput) => {
   if (!validatedParseResult.success) {
     return createResponse(
       false,
-      "Invalid input data",
+      "Invalid input data 1",
       validatedParseResult.error.format()
     );
   }
@@ -155,6 +198,77 @@ const updateCarById = async (carId: string, updateData: UpdateCarInput) => {
   );
 };
 
+// 📌 Thêm model 3D xe
+const updateCarModel3d = async (carId: string, file: MultipartFile) => {
+  await fs.mkdir(uploadModelDir, { recursive: true });
+
+  const car = await prisma.car.findUnique({ where: { id: carId } });
+  if (!car) return { success: false, message: "Car not found" };
+
+  const fileExt = mime.extension(file.mimetype) || "glb";
+  if (!["glb", "gltf"].includes(fileExt)) {
+    return {
+      success: false,
+      message: "Invalid file type. Only GLB/GLTF allowed",
+    };
+  }
+
+  const fileBuffer = await file.toBuffer();
+  if (fileBuffer.length > MAX_MODEL_SIZE) {
+    return createResponse(false, "File size exceeds the 500MB limit");
+  }
+
+  const fileName = `${carId}.${fileExt}`;
+  const filePath = path.join(uploadModelDir, fileName);
+
+  if (car.model3d) {
+    const oldFilePath = path.join(uploadModelDir, path.basename(car.model3d));
+    try {
+      await fs.unlink(oldFilePath);
+      console.log(`Deleted old model: ${oldFilePath}`);
+    } catch (err) {
+      console.warn(`Failed to delete old model: ${oldFilePath}`);
+    }
+  }
+
+  await fs.writeFile(filePath, fileBuffer);
+  console.log("File saved successfully:", filePath);
+
+  const updatedCar = await prisma.car.update({
+    where: { id: carId },
+    data: { model3d: `/uploads/models/${fileName}` },
+  });
+
+  return {
+    success: true,
+    message: "3D model updated successfully",
+    data: updatedCar,
+  };
+};
+
+const deleteCarModel3d = async (carId: string) => {
+  const car = await prisma.car.findUnique({
+    where: { id: carId },
+  });
+
+  if (!car || !car.model3d) {
+    return createResponse(false, "Car not found or no model3D to delete");
+  }
+
+  const filePath = path.join(uploadModelDir, path.basename(car.model3d));
+
+  await fs.unlink(filePath).catch((err: NodeJS.ErrnoException) => {
+    console.error(`Failed to delete file: ${filePath}`, err);
+  });
+
+  await prisma.car.update({
+    where: { id: carId },
+    data: { model3d: null },
+  });
+
+  return createResponse(true, "3D model deleted successfully");
+};
+
 export const CarService = {
   getAllCars,
   getCarById,
@@ -162,4 +276,6 @@ export const CarService = {
   createCar,
   deleteCarById,
   updateCarById,
+  updateCarModel3d,
+  deleteCarModel3d,
 };
