@@ -14,7 +14,8 @@ export default async function carRoutes(fastify: FastifyInstance) {
 
       //📌 PATCH Method
       // car.patch("/:id", carController.updateCarById);
-      car.patch("/upload-model/:id", carController.updateCarModel3d);
+      // car.patch("/upload-model/:id", carController.updateCarModel3d);
+      car.patch("/upload-image/:id", carController.updateCarImage);
 
       //📌 DELETE Method
       car.delete("/:id", carController.deleteCarById);

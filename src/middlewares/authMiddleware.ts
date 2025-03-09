@@ -1,22 +1,23 @@
-import { FastifyInstance, FastifyRequest } from "fastify";
+import { FastifyReply, FastifyRequest } from "fastify";
 import jwt from "jsonwebtoken";
 
-interface AuthRequest extends FastifyRequest {
-  user?: { id: string; role: string };
-}
-
-const verifyToken = async (req: AuthRequest, reply: any) => {
+export const verifyToken = async (
+  request: FastifyRequest,
+  reply: FastifyReply
+) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader) throw new Error("Không có token");
+    const authHeader = request.headers.authorization;
+    if (!authHeader) {
+      return reply.status(401).send({ message: "Không có token" });
+    }
 
-    const token = authHeader.split(" ")[1]; // Lấy token sau "Bearer "
-    const decoded: any = jwt.verify(token, process.env.SECRET_KEY!);
-
-    req.user = decoded; // Thêm thông tin user vào request
+    const token = authHeader.split(" ")[1]; // Bỏ "Bearer "
+    if (!process.env.SECRET_KEY) {
+      return reply.status(500).send({ message: "JWT_SECRET is not defined" });
+    }
+    const decoded = jwt.verify(token, process.env.SECRET_KEY);
+    request.user = decoded; // Lưu thông tin user vào request
   } catch (error) {
-    return reply
-      .status(401)
-      .send({ success: false, message: "Token không hợp lệ" });
+    return reply.status(403).send({ message: "Token không hợp lệ" });
   }
 };

@@ -1,10 +1,14 @@
 import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "../src/utils/hash";
 
 const prisma = new PrismaClient();
 
 async function main() {
+  const hashedPassword = await hashPassword("123456");
   await prisma.user.createMany({
-    data: [{ email: "admin@gmail.com", password: "123456", role: "ADMIN" }],
+    data: [
+      { email: "admin@gmail.com", password: hashedPassword, role: "ADMIN" },
+    ],
   });
 
   console.log("Seeding done!");

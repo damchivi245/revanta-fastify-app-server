@@ -8,6 +8,10 @@ import {
   LoginUserInput,
 } from "../models/user.schema";
 import { createResponse } from "../utils/response";
+import { FastifyReply, FastifyRequest } from "fastify";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 const prisma = new PrismaClient();
 
@@ -16,6 +20,16 @@ const prisma = new PrismaClient();
  */
 export const registerUserService = async (userData: CreateUserInput) => {
   const validatedData = createUserSchema.parse(userData);
+  const existingUser = await prisma.user.findUnique({
+    where: { email: userData.email },
+  });
+
+  if (existingUser) {
+    return createResponse(
+      false,
+      "Email already exists. Please use another email."
+    );
+  }
   const hashedPassword = await hashPassword(validatedData.password);
 
   const user = await prisma.user.create({
@@ -36,7 +50,11 @@ export const registerUserService = async (userData: CreateUserInput) => {
 
   await sendOTP(validatedData.email, otp);
 
-  return createResponse(true, "OTP has been sent to your email", user);
+  return createResponse(
+    true,
+    "Registration completed successfully. OTP has been sent to your email.",
+    user
+  );
 };
 
 /**
@@ -44,7 +62,7 @@ export const registerUserService = async (userData: CreateUserInput) => {
  */
 export const loginUserService = async (
   userData: LoginUserInput,
-  reply: any
+  reply: FastifyReply
 ) => {
   if (!process.env.REFRESH_SECRET_KEY || !process.env.SECRET_KEY) {
     throw new Error("Missing JWT secret keys in environment variables");
@@ -75,19 +93,15 @@ export const loginUserService = async (
   );
 
   // Cập nhật refreshToken trong DB nếu hệ thống cần lưu
-  try {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { refreshToken },
-    });
-  } catch (error) {
-    return createResponse(false, "Failed to update refresh token", {});
-  }
 
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { refreshToken },
+  });
   // Lưu Refresh Token vào HTTP-only Cookie (bảo mật hơn)
-  reply.setCookie("refreshToken", refreshToken, {
+  reply.cookie("refreshToken", refreshToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV, // Chỉ bật Secure khi ở production
+    secure: process.env.NODE_ENV === "production", // Chỉ bật Secure khi ở production
     sameSite: "strict",
     path: "/",
     maxAge: 7 * 24 * 60 * 60, // 7 ngày
@@ -162,4 +176,26 @@ export const refreshTokenService = async (refreshToken: string) => {
   } catch (error) {
     return createResponse(false, "Invalid or expired refresh token", null);
   }
+};
+
+export const me = async (request: any) => {
+  const userId = request.user.id;
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      address: true,
+      phone: true,
+      bookings: true,
+      role: true,
+    },
+  });
+  if (!user) {
+    return createResponse(false, "User not found", null);
+  }
+
+  return createResponse(true, "Fetch User Successfully", user);
 };

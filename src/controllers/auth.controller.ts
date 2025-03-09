@@ -1,13 +1,14 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import fastifyCookie from "fastify-cookie";
 import {
   registerUserService,
   loginUserService,
   verifyOTPService,
   refreshTokenService,
+  me,
 } from "../services/auth.service";
 import { tryCatchWrapper } from "../utils/tryCatchWrapper";
 import { CreateUserInput, LoginUserInput } from "../models/user.schema";
+import { IdParams } from "../types/types";
 
 interface VerifyOTPBody {
   email: string;
@@ -31,6 +32,8 @@ const loginUser = async (
   request: FastifyRequest<{ Body: LoginUserInput }>,
   reply: FastifyReply
 ) => {
+  console.log("request", request.body);
+
   const result = await loginUserService(request.body, reply);
 
   return reply.send(result);
@@ -55,12 +58,17 @@ const refreshToken = async (request: FastifyRequest, reply: FastifyReply) => {
   const result = await refreshTokenService(refreshToken);
   return reply.send(result);
 };
+const getUserByToken = async (request: FastifyRequest, reply: FastifyReply) => {
+  const result = await me(request);
+  return reply.send(result);
+};
 
 const authController = {
   registerUser: tryCatchWrapper(registerUser),
   loginUser: tryCatchWrapper(loginUser),
   verifyOTP: tryCatchWrapper(verifyOTP),
   refreshToken: tryCatchWrapper(refreshToken),
+  getUserByToken: tryCatchWrapper(getUserByToken),
 };
 
 export default authController;

@@ -79,6 +79,21 @@ const updateCarModel3d = async (
   return reply.send(result);
 };
 
+const updateCarImage = async (
+  request: FastifyRequest<{ Params: IdParams }>,
+  reply: FastifyReply
+) => {
+  const { id } = request.params;
+  const file = await request.file();
+
+  if (!file) {
+    return reply.status(400).send({ error: "No file uploaded" });
+  }
+
+  const result = await CarService.updateCarImage(id, file);
+  return reply.send(result);
+};
+
 const deleteCarModel3d = async (
   request: FastifyRequest<{ Params: IdParams }>,
   reply: FastifyReply
@@ -98,6 +113,7 @@ const carController = {
 
   updateCarById: tryCatchWrapper(updateCarById),
   updateCarModel3d: tryCatchWrapper(updateCarModel3d),
+  updateCarImage: tryCatchWrapper(updateCarImage),
 
   deleteCarById: tryCatchWrapper(deleteCarById),
   deleteCarModel3d: tryCatchWrapper(deleteCarModel3d),

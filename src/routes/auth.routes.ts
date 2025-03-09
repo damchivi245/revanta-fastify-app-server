@@ -1,9 +1,16 @@
 import { FastifyInstance } from "fastify";
 import authController from "../controllers/auth.controller";
+import { verifyToken } from "../middlewares/authMiddleware";
 
 export default async function authRoutes(fastify: FastifyInstance) {
   fastify.register(
     async (auth) => {
+      // 📌 GET Method
+      auth.get("/me", {
+        preHandler: verifyToken,
+        handler: authController.getUserByToken,
+      });
+
       /**
        * 📌 POST Method
        */

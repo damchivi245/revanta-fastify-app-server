@@ -15,6 +15,8 @@ import { MultipartFile } from "@fastify/multipart";
 
 const prisma = new PrismaClient();
 const uploadModelDir = path.join(__dirname, "..", "uploads", "models");
+const uploadImageDir = path.join(__dirname, "..", "uploads", "images");
+
 const MAX_MODEL_SIZE = 500 * 1024 * 1024;
 
 //📌 Lấy toàn bộ dữ liệu car
@@ -198,6 +200,43 @@ const updateCarById = async (carId: string, updateData: UpdateCarInput) => {
   );
 };
 
+// 📌 Cập nhật hình ảnh cho xe
+const updateCarImage = async (carId: string, file: MultipartFile) => {
+  await fs.mkdir(uploadImageDir, { recursive: true });
+
+  const car = await prisma.car.findUnique({ where: { id: carId } });
+  if (!car) return { success: false, message: "Car not found" };
+
+  const fileExt = mime.extension(file.mimetype) || "jpg";
+  if (!["jpg", "jpeg"].includes(fileExt)) {
+    return {
+      success: false,
+      message: "Invalid file type. Only JPG/JPEG allowed",
+    };
+  }
+
+  const fileBuffer = await file.toBuffer();
+  const fileName = `${carId}.${fileExt}`;
+  const filePath = path.join(uploadImageDir, fileName);
+  if (car.image) {
+    const oldFilePath = path.join(uploadImageDir, path.basename(car.image));
+    await fs.unlink(oldFilePath);
+  }
+
+  await fs.writeFile(filePath, fileBuffer);
+
+  const updatedCar = await prisma.car.update({
+    where: { id: carId },
+    data: { image: `/uploads/images/${fileName}` },
+  });
+
+  return {
+    success: true,
+    message: "Image updated successfully",
+    data: updatedCar,
+  };
+};
+
 // 📌 Thêm model 3D xe
 const updateCarModel3d = async (carId: string, file: MultipartFile) => {
   await fs.mkdir(uploadModelDir, { recursive: true });
@@ -223,12 +262,8 @@ const updateCarModel3d = async (carId: string, file: MultipartFile) => {
 
   if (car.model3d) {
     const oldFilePath = path.join(uploadModelDir, path.basename(car.model3d));
-    try {
-      await fs.unlink(oldFilePath);
-      console.log(`Deleted old model: ${oldFilePath}`);
-    } catch (err) {
-      console.warn(`Failed to delete old model: ${oldFilePath}`);
-    }
+
+    await fs.unlink(oldFilePath);
   }
 
   await fs.writeFile(filePath, fileBuffer);
@@ -277,5 +312,6 @@ export const CarService = {
   deleteCarById,
   updateCarById,
   updateCarModel3d,
+  updateCarImage,
   deleteCarModel3d,
 };

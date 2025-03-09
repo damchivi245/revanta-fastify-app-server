@@ -1,10 +1,8 @@
-// import "fastify";
+import { PrismaClient } from "@prisma/client";
+import { FastifyInstance } from "fastify";
 
-// declare module "fastify" {
-//   interface FastifyInstance {
-//     config: {
-//       PORT: string;
-//       DATABASE_URL?: string;
-//     };
-//   }
-// }
+declare module "fastify" {
+  interface FastifyInstance {
+    prisma: PrismaClient;
+  }
+}

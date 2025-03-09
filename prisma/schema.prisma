@@ -26,6 +26,7 @@ model User {
   lastName     String?
   address      String?
   phone        String?
+  
   otp          String?
   otpExpires DateTime?
   refreshToken String?
