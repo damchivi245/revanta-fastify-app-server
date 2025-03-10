@@ -1,5 +1,5 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { tryCatchWrapper } from "../utils/tryCatchWrapper";
+import { tryCatchError, tryCatchWrapper } from "../utils/tryCatchWrapper";
 import { BookingService } from "../services/booking.service";
 import { BookingInput, verifyBookingOTPInput } from "../models/booking.schema";
 import { IdParams } from "../types/types";
@@ -9,7 +9,7 @@ const fetchAllBookings = async (
   reply: FastifyReply
 ) => {
   const result = await BookingService.getAllBookings();
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const fetchBookingById = async (
@@ -18,7 +18,7 @@ const fetchBookingById = async (
 ) => {
   const { id } = request.params;
   const result = await BookingService.getBookingById(id);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const fetchUserBookings = async (
@@ -27,7 +27,7 @@ const fetchUserBookings = async (
 ) => {
   const { userId } = request.params;
   const result = await BookingService.getUserBookings(userId);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const bookingCar = async (
@@ -35,7 +35,7 @@ const bookingCar = async (
   reply: FastifyReply
 ) => {
   const result = await BookingService.bookingCar(request.body);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const verifyBookingOTP = async (
@@ -46,7 +46,7 @@ const verifyBookingOTP = async (
     request.body.bookingId,
     request.body.otp
   );
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const cancelBooking = async (
@@ -54,16 +54,16 @@ const cancelBooking = async (
   reply: FastifyReply
 ) => {
   const result = await BookingService.bookingCancel(request.body.bookingId);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const bookingController = {
-  fetchAllBookings: tryCatchWrapper(fetchAllBookings),
-  fetchBookingById: tryCatchWrapper(fetchBookingById),
-  fetchUserBookings: tryCatchWrapper(fetchUserBookings),
-  bookingCar: tryCatchWrapper(bookingCar),
-  verifyBookingOTP: tryCatchWrapper(verifyBookingOTP),
-  cancelBooking: tryCatchWrapper(cancelBooking),
+  fetchAllBookings: tryCatchWrapper(tryCatchError(fetchAllBookings)),
+  fetchBookingById: tryCatchWrapper(tryCatchError(fetchBookingById)),
+  fetchUserBookings: tryCatchWrapper(tryCatchError(fetchUserBookings)),
+  bookingCar: tryCatchWrapper(tryCatchError(bookingCar)),
+  verifyBookingOTP: tryCatchWrapper(tryCatchError(verifyBookingOTP)),
+  cancelBooking: tryCatchWrapper(tryCatchError(cancelBooking)),
 };
 
 export default bookingController;

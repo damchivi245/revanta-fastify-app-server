@@ -56,7 +56,7 @@ const getUser = async (request: UpdateUserInput) => {
     },
   });
   if (!user) {
-    return createResponse(false, "User not found", null);
+    throw new Error("User not found");
   }
 
   return createResponse(
@@ -70,15 +70,7 @@ const getUser = async (request: UpdateUserInput) => {
  * 📌 Lấy thông tin người dùng theo ID
  */
 const getUserById = async (userId: string) => {
-  // Kiểm tra user có tồn tại không
-  const existingUser = await prisma.user.findUnique({
-    where: { id: userId },
-  });
-
-  if (!existingUser) {
-    return createResponse(false, "User not found", null);
-  }
-  const fetchUser = await prisma.user.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
       id: true,
@@ -93,12 +85,10 @@ const getUserById = async (userId: string) => {
       updatedAt: true,
     },
   });
-
-  return createResponse(
-    true,
-    `User "${fetchUser?.email}" has been found`,
-    fetchUser
-  );
+  if (!user) {
+    throw new Error("User not found");
+  }
+  return createResponse(true, `User "${user?.email}" has been found`, user);
 };
 
 /**
@@ -114,14 +104,6 @@ const updateUserById = async (userId: string, updateData: UpdateUserInput) => {
     );
   }
 
-  // Kiểm tra user có tồn tại không
-  const existingUser = await prisma.user.findUnique({
-    where: { id: userId },
-  });
-
-  if (!existingUser) {
-    return createResponse(false, "User not found", null);
-  }
   const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: parseResult.data,
@@ -136,6 +118,10 @@ const updateUserById = async (userId: string, updateData: UpdateUserInput) => {
       updatedAt: true,
     },
   });
+
+  if (!updatedUser) {
+    throw new Error("User not found");
+  }
 
   return createResponse(
     true,

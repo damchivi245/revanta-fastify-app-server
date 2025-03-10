@@ -8,7 +8,7 @@ import {
   LoginUserInput,
 } from "../models/user.schema";
 import { createResponse } from "../utils/response";
-import { FastifyReply, FastifyRequest } from "fastify";
+import fastify, { FastifyReply, FastifyRequest } from "fastify";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -25,10 +25,7 @@ export const registerUserService = async (userData: CreateUserInput) => {
   });
 
   if (existingUser) {
-    return createResponse(
-      false,
-      "Email already exists. Please use another email."
-    );
+    throw new Error("Email already exists. Please use another email.");
   }
   const hashedPassword = await hashPassword(validatedData.password);
 
@@ -75,7 +72,7 @@ export const loginUserService = async (
 
   // Kiểm tra user có tồn tại & mật khẩu có đúng không
   if (!user || !(await verifyPassword(userData.password, user.password))) {
-    return createResponse(false, "Email or password is incorrect", null);
+    throw new Error("Invalid Email or password");
   }
 
   // Tạo Access Token
@@ -145,7 +142,7 @@ export const refreshTokenService = async (refreshToken: string) => {
     const user = await prisma.user.findUnique({ where: { id: decoded.id } });
 
     if (!user || user.refreshToken !== refreshToken) {
-      return createResponse(false, "Refresh Token is not valid", null);
+      throw new Error("Refresh Token is not valid");
     }
 
     // ✅ Tạo accessToken mới
@@ -194,7 +191,7 @@ export const me = async (request: any) => {
     },
   });
   if (!user) {
-    return createResponse(false, "User not found", null);
+    throw new Error("User not found");
   }
 
   return createResponse(true, "Fetch User Successfully", user);

@@ -6,6 +6,9 @@ const prisma = new PrismaClient();
 // 📌 Fetch All Payments
 const getAllPayments = async () => {
   const payments = await prisma.payment.findMany();
+  if (payments.length === 0) {
+    return createResponse(false, "Data is empty");
+  }
   return createResponse(true, "Fetch all payments successfully", payments);
 };
 
@@ -21,6 +24,9 @@ const getUserPayments = async (userId: string) => {
       createdAt: true,
     },
   });
+  if (payments.length === 0) {
+    return createResponse(false, "Data is empty");
+  }
   return createResponse(true, "Fetch user payments successfully", payments);
 };
 
@@ -36,7 +42,7 @@ const createPayment = async (paymentData: CreatePaymentInput) => {
     });
 
     if (!booking) {
-      return createResponse(false, "Booking not found!", null);
+      throw new Error("Booking not found!");
     }
 
     // Kiểm tra xem booking đã có payment chưa (vì bookingId là unique)

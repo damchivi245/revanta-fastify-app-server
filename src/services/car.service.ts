@@ -49,7 +49,7 @@ const getCarById = async (carId: string) => {
   });
 
   if (!existingCar) {
-    return createResponse(false, "Car not found", null);
+    throw new Error("Car not found");
   }
   const fetchCar = await prisma.car.findUnique({
     where: { id: carId },
@@ -91,7 +91,7 @@ const getCars = async (request: CreateCarInput) => {
     },
   });
   if (!cars) {
-    return createResponse(false, "Cars not found", null);
+    throw new Error("Cars not found");
   }
 
   return createResponse(true, "Fetched cars successfully", cars);
@@ -109,7 +109,7 @@ const createCar = async (carData: CreateCarInput) => {
   });
 
   if (existingCar) {
-    return createResponse(false, `${existingCar.name} already exists.`, null);
+    throw new Error(`${existingCar.name} already exists.`);
   }
 
   // Kiểm tra nếu locations tồn tại, nếu không thì đặt giá trị mặc định là []
@@ -151,7 +151,7 @@ const deleteCarById = async (carId: string) => {
     where: { id: carId },
   });
   if (!existingCar) {
-    return createResponse(false, "Car not found", null);
+    throw new Error("Car not found");
   }
   return createResponse(
     true,
@@ -167,7 +167,7 @@ const updateCarById = async (carId: string, updateData: UpdateCarInput) => {
   if (!validatedParseResult.success) {
     return createResponse(
       false,
-      "Invalid input data 1",
+      "Invalid input data",
       validatedParseResult.error.format()
     );
   }
@@ -185,7 +185,7 @@ const updateCarById = async (carId: string, updateData: UpdateCarInput) => {
   });
 
   if (duplicateCar) {
-    return createResponse(false, `Car "${duplicateCar.name}" already exists`);
+    throw new Error(`Car "${duplicateCar.name}" already exists`);
   }
 
   const updatedCar = await prisma.car.update({
@@ -267,7 +267,6 @@ const updateCarModel3d = async (carId: string, file: MultipartFile) => {
   }
 
   await fs.writeFile(filePath, fileBuffer);
-  console.log("File saved successfully:", filePath);
 
   const updatedCar = await prisma.car.update({
     where: { id: carId },
@@ -287,7 +286,7 @@ const deleteCarModel3d = async (carId: string) => {
   });
 
   if (!car || !car.model3d) {
-    return createResponse(false, "Car not found or no model3D to delete");
+    throw new Error("Car not found or no model3D to delete");
   }
 
   const filePath = path.join(uploadModelDir, path.basename(car.model3d));

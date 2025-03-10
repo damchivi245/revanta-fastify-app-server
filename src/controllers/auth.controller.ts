@@ -6,7 +6,7 @@ import {
   refreshTokenService,
   me,
 } from "../services/auth.service";
-import { tryCatchWrapper } from "../utils/tryCatchWrapper";
+import { tryCatchError, tryCatchWrapper } from "../utils/tryCatchWrapper";
 import { CreateUserInput, LoginUserInput } from "../models/user.schema";
 import { IdParams } from "../types/types";
 
@@ -25,18 +25,15 @@ const registerUser = async (
 ) => {
   const result = await registerUserService(request.body);
 
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const loginUser = async (
   request: FastifyRequest<{ Body: LoginUserInput }>,
   reply: FastifyReply
 ) => {
-  console.log("request", request.body);
-
   const result = await loginUserService(request.body, reply);
-
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const verifyOTP = async (
@@ -44,7 +41,7 @@ const verifyOTP = async (
   reply: FastifyReply
 ) => {
   const result = await verifyOTPService(request.body.email, request.body.otp);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const refreshToken = async (request: FastifyRequest, reply: FastifyReply) => {
@@ -56,19 +53,19 @@ const refreshToken = async (request: FastifyRequest, reply: FastifyReply) => {
   }
 
   const result = await refreshTokenService(refreshToken);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 const getUserByToken = async (request: FastifyRequest, reply: FastifyReply) => {
   const result = await me(request);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const authController = {
-  registerUser: tryCatchWrapper(registerUser),
-  loginUser: tryCatchWrapper(loginUser),
-  verifyOTP: tryCatchWrapper(verifyOTP),
-  refreshToken: tryCatchWrapper(refreshToken),
-  getUserByToken: tryCatchWrapper(getUserByToken),
+  registerUser: tryCatchWrapper(tryCatchError(registerUser)),
+  loginUser: tryCatchWrapper(tryCatchError(loginUser)),
+  verifyOTP: tryCatchWrapper(tryCatchError(verifyOTP)),
+  refreshToken: tryCatchWrapper(tryCatchError(refreshToken)),
+  getUserByToken: tryCatchWrapper(tryCatchError(getUserByToken)),
 };
 
 export default authController;

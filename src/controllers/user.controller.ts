@@ -1,3 +1,4 @@
+import { tryCatchError } from "./../utils/tryCatchWrapper";
 import { FastifyReply, FastifyRequest } from "fastify";
 import { tryCatchWrapper } from "../utils/tryCatchWrapper";
 import { UserService } from "../services/user.service";
@@ -14,7 +15,7 @@ export interface UserQuery {
 
 const getAllUsers = async (_request: FastifyRequest, reply: FastifyReply) => {
   const result = await UserService.getAllUsers();
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const getUser = async (
@@ -30,7 +31,7 @@ const getUser = async (
   }
 
   const result = await UserService.getUser(request.query);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const getUserById = async (
@@ -39,7 +40,7 @@ const getUserById = async (
 ) => {
   const { id } = request.params;
   const result = await UserService.getUserById(id);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const updateUserById = async (
@@ -48,14 +49,14 @@ const updateUserById = async (
 ) => {
   const { id } = request.params;
   const result = await UserService.updateUserById(id, request.body);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const userController = {
-  getAllUsers: tryCatchWrapper(getAllUsers),
-  getUser: tryCatchWrapper(getUser),
-  getUserById: tryCatchWrapper(getUserById),
-  updateUserById: tryCatchWrapper(updateUserById),
+  getAllUsers: tryCatchWrapper(tryCatchError(getAllUsers)),
+  getUser: tryCatchWrapper(tryCatchError(getUser)),
+  getUserById: tryCatchWrapper(tryCatchError(getUserById)),
+  updateUserById: tryCatchWrapper(tryCatchError(updateUserById)),
 };
 
 export default userController;

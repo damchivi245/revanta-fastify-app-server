@@ -54,7 +54,7 @@ const getBookingById = async (bookingId: string) => {
     },
   });
   if (!booking) {
-    return createResponse(false, "Booking not found", null);
+    throw new Error("Booking not found");
   }
 
   return createResponse(true, "Fetched Booking successfully", booking);
@@ -145,7 +145,7 @@ const verifyBookingOTP = async (bookingId: string, otp: string) => {
     !booking.otpExpires ||
     new Date() > booking.otpExpires
   ) {
-    return createResponse(false, "OTP code is invalid or expired!", null);
+    throw new Error("OTP code is invalid or expired!");
   }
 
   // Cập nhật trạng thái đơn đặt
@@ -164,7 +164,7 @@ const bookingCancel = async (bookingId: string) => {
   });
 
   if (!booking || booking.status === "CANCELLED") {
-    return createResponse(false, "Invalid order !", null);
+    throw new Error("Invalid order !");
   }
 
   const bookingUpdate = await prisma.booking.update({

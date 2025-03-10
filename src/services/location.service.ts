@@ -34,8 +34,7 @@ const createLocation = async (createData: CreateLocationInput) => {
   });
 
   if (existingLocation) {
-    return createResponse(
-      false,
+    throw new Error(
       `Location "${validatedParseResult.data.name}" already exists`
     );
   }
@@ -58,7 +57,7 @@ const deleteLocationById = async (locationId: string) => {
   });
 
   if (!existingLocation) {
-    return createResponse(false, `Location with ID "${locationId}" not found`);
+    throw new Error(`Location with ID "${locationId}" not found`);
   }
 
   await prisma.locations.delete({
@@ -90,7 +89,7 @@ const updateLocationById = async (
   });
 
   if (!existingLocation) {
-    return createResponse(false, `Location with ID "${locationId}" not found`);
+    throw new Error(`Location with ID "${locationId}" not found`);
   }
 
   const duplicateLocation = await prisma.locations.findFirst({
@@ -98,8 +97,7 @@ const updateLocationById = async (
   });
 
   if (duplicateLocation) {
-    return createResponse(
-      false,
+    throw new Error(
       `Location "${validatedParseResult.data.name}" already exists`
     );
   }

@@ -1,3 +1,4 @@
+import { tryCatchError } from "./../utils/tryCatchWrapper";
 import { FastifyReply, FastifyRequest } from "fastify";
 import { tryCatchWrapper } from "../utils/tryCatchWrapper";
 import { PaymentService } from "../services/payment.service";
@@ -8,7 +9,7 @@ const createPayment = async (
   reply: FastifyReply
 ) => {
   const result = await PaymentService.createPayment(request.body);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const getAllPayments = async (
@@ -16,7 +17,7 @@ const getAllPayments = async (
   reply: FastifyReply
 ) => {
   const result = await PaymentService.getAllPayments();
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const getUserPayments = async (
@@ -25,13 +26,13 @@ const getUserPayments = async (
 ) => {
   const { userId } = request.params;
   const result = await PaymentService.getUserPayments(userId);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const paymentController = {
-  createPayment: tryCatchWrapper(createPayment),
-  getAllPayments: tryCatchWrapper(getAllPayments),
-  getUserPayments: tryCatchWrapper(getUserPayments),
+  createPayment: tryCatchWrapper(tryCatchError(createPayment)),
+  getUserPayments: tryCatchWrapper(tryCatchError(getUserPayments)),
+  getAllPayments: tryCatchWrapper(tryCatchError(getAllPayments)),
 };
 
 export default paymentController;

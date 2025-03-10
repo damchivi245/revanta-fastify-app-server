@@ -11,11 +11,28 @@ export const tryCatchWrapper = <T extends RouteGenericInterface>(
   return async (req, reply) => {
     try {
       return await fn(req, reply);
-    } catch (error) {
+    } catch (error: any) {
       req.log.error(error);
-      reply
-        .status(500)
-        .send({ success: false, message: "Internal Server Error", error });
+      reply.status(500).send({
+        success: false,
+        message: "Internal Server Error",
+      });
+    }
+  };
+};
+
+export const tryCatchError = <T extends RouteGenericInterface>(
+  fn: Controller<T>
+): Controller<T> => {
+  return async (req, reply) => {
+    try {
+      return await fn(req, reply);
+    } catch (error: any) {
+      req.log.error(error);
+      reply.status(400).send({
+        success: false,
+        message: error.message,
+      });
     }
   };
 };

@@ -1,5 +1,5 @@
 import { FastifyReply, FastifyRequest } from "fastify";
-import { tryCatchWrapper } from "../utils/tryCatchWrapper";
+import { tryCatchError, tryCatchWrapper } from "../utils/tryCatchWrapper";
 import { CarService } from "../services/car.service";
 import { IdParams } from "../types/types";
 import { CreateCarInput, UpdateCarInput } from "../models/car.schema";
@@ -7,7 +7,7 @@ import { MultipartFile } from "@fastify/multipart";
 
 const getAllCars = async (_request: FastifyRequest, reply: FastifyReply) => {
   const result = await CarService.getAllCars();
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const getCarById = async (
@@ -17,7 +17,7 @@ const getCarById = async (
   const { id } = request.params;
 
   const result = await CarService.getCarById(id);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const getCars = async (
@@ -32,7 +32,7 @@ const getCars = async (
       .send({ success: false, message: "Missing search parameters" });
   }
   const result = await CarService.getCars(request.query);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const createUser = async (
@@ -41,7 +41,7 @@ const createUser = async (
 ) => {
   const result = await CarService.createCar(request.body);
 
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const deleteCarById = async (
@@ -51,7 +51,7 @@ const deleteCarById = async (
   const { id } = request.params;
 
   const result = await CarService.deleteCarById(id);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const updateCarById = async (
@@ -61,7 +61,7 @@ const updateCarById = async (
   const { id } = request.params;
 
   const result = await CarService.updateCarById(id, request.body);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const updateCarModel3d = async (
@@ -72,11 +72,11 @@ const updateCarModel3d = async (
   const file = await request.file();
 
   if (!file) {
-    return reply.status(400).send({ error: "No file uploaded" });
+    return reply.code(201).status(400).send({ error: "No file uploaded" });
   }
 
   const result = await CarService.updateCarModel3d(id, file);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const updateCarImage = async (
@@ -87,11 +87,11 @@ const updateCarImage = async (
   const file = await request.file();
 
   if (!file) {
-    return reply.status(400).send({ error: "No file uploaded" });
+    return reply.code(201).status(400).send({ error: "No file uploaded" });
   }
 
   const result = await CarService.updateCarImage(id, file);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const deleteCarModel3d = async (
@@ -101,22 +101,22 @@ const deleteCarModel3d = async (
   const { id } = request.params;
 
   const result = await CarService.deleteCarModel3d(id);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const carController = {
-  getAllCars: tryCatchWrapper(getAllCars),
-  getCars: tryCatchWrapper(getCars),
-  getCarById: tryCatchWrapper(getCarById),
+  getAllCars: tryCatchWrapper(tryCatchError(getAllCars)),
+  getCars: tryCatchWrapper(tryCatchError(getCars)),
+  getCarById: tryCatchWrapper(tryCatchError(getCarById)),
 
-  createUser: tryCatchWrapper(createUser),
+  createUser: tryCatchWrapper(tryCatchError(createUser)),
 
-  updateCarById: tryCatchWrapper(updateCarById),
-  updateCarModel3d: tryCatchWrapper(updateCarModel3d),
-  updateCarImage: tryCatchWrapper(updateCarImage),
+  updateCarById: tryCatchWrapper(tryCatchError(updateCarById)),
+  updateCarModel3d: tryCatchWrapper(tryCatchError(updateCarModel3d)),
+  updateCarImage: tryCatchWrapper(tryCatchError(updateCarImage)),
 
-  deleteCarById: tryCatchWrapper(deleteCarById),
-  deleteCarModel3d: tryCatchWrapper(deleteCarModel3d),
+  deleteCarById: tryCatchWrapper(tryCatchError(deleteCarById)),
+  deleteCarModel3d: tryCatchWrapper(tryCatchError(deleteCarModel3d)),
 };
 
 export default carController;

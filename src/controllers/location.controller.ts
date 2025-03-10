@@ -1,3 +1,4 @@
+import { tryCatchError } from "./../utils/tryCatchWrapper";
 import {
   CreateLocationInput,
   UpdateLocationInput,
@@ -12,7 +13,7 @@ const getAllLocations = async (
   reply: FastifyReply
 ) => {
   const result = await LocationService.getAllLocations();
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const createLocation = async (
@@ -20,7 +21,7 @@ const createLocation = async (
   reply: FastifyReply
 ) => {
   const result = await LocationService.createLocation(request.body);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const deleteLocationById = async (
@@ -30,7 +31,7 @@ const deleteLocationById = async (
   const { id } = request.params;
 
   const result = await LocationService.deleteLocationById(id);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const updateLocationById = async (
@@ -40,14 +41,14 @@ const updateLocationById = async (
   const { id } = request.params;
 
   const result = await LocationService.updateLocationById(id, request.body);
-  return reply.send(result);
+  return reply.code(201).send(result);
 };
 
 const locationController = {
-  getAllLocations: tryCatchWrapper(getAllLocations),
-  createLocation: tryCatchWrapper(createLocation),
-  deleteLocationById: tryCatchWrapper(deleteLocationById),
-  updateLocationById: tryCatchWrapper(updateLocationById),
+  getAllLocations: tryCatchWrapper(tryCatchError(getAllLocations)),
+  createLocation: tryCatchWrapper(tryCatchError(createLocation)),
+  deleteLocationById: tryCatchWrapper(tryCatchError(deleteLocationById)),
+  updateLocationById: tryCatchWrapper(tryCatchError(updateLocationById)),
 };
 
 export default locationController;
