@@ -15,7 +15,7 @@ import { MultipartFile } from "@fastify/multipart";
 
 const prisma = new PrismaClient();
 const uploadModelDir = path.join(__dirname, "..", "uploads", "models");
-const uploadImageDir = path.join(__dirname, "..", "uploads", "images");
+export const uploadImageDir = path.join(__dirname, "..", "uploads", "images");
 
 const MAX_MODEL_SIZE = 500 * 1024 * 1024;
 

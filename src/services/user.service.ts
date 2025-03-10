@@ -1,6 +1,12 @@
 import { PrismaClient } from "@prisma/client";
 import { UpdateUserInput, updateUserSchema } from "../models/user.schema";
 import { createResponse } from "../utils/response";
+// import fs from "fs/promises";
+// import path from "path";
+// import mime from "mime-types";
+// import { uploadImageDir } from "./car.service";
+import { MultipartFile } from "@fastify/multipart";
+import cloudinary from "../config/cloudinary";
 
 const prisma = new PrismaClient();
 
@@ -14,6 +20,7 @@ const getAllUsers = async () => {
       email: true,
       firstName: true,
       lastName: true,
+      image: true,
       address: true,
       phone: true,
       role: true,
@@ -50,6 +57,8 @@ const getUser = async (request: UpdateUserInput) => {
       email: true,
       firstName: true,
       lastName: true,
+      address: true,
+      image: true,
       phone: true,
       role: true,
       createdAt: true,
@@ -77,6 +86,7 @@ const getUserById = async (userId: string) => {
       email: true,
       firstName: true,
       lastName: true,
+      image: true,
       address: true,
       phone: true,
       role: true,
@@ -97,11 +107,7 @@ const getUserById = async (userId: string) => {
 const updateUserById = async (userId: string, updateData: UpdateUserInput) => {
   const parseResult = updateUserSchema.safeParse(updateData);
   if (!parseResult.success) {
-    return createResponse(
-      false,
-      "Invalid input data",
-      parseResult.error.format()
-    );
+    throw new Error("Invalid input data");
   }
 
   const updatedUser = await prisma.user.update({
@@ -113,6 +119,7 @@ const updateUserById = async (userId: string, updateData: UpdateUserInput) => {
       firstName: true,
       lastName: true,
       address: true,
+      image: true,
       phone: true,
       role: true,
       updatedAt: true,
@@ -130,9 +137,91 @@ const updateUserById = async (userId: string, updateData: UpdateUserInput) => {
   );
 };
 
+// const updateUserImage = async (userId: string, file: MultipartFile) => {
+//   await fs.mkdir(uploadImageDir, { recursive: true });
+
+//   const user = await prisma.user.findUnique({ where: { id: userId } });
+//   if (!user) return { success: false, message: "user not found" };
+
+//   const fileExt = mime.extension(file.mimetype) || "jpg";
+//   if (!["jpg", "jpeg"].includes(fileExt)) {
+//     return {
+//       success: false,
+//       message: "Invalid file type. Only JPG/JPEG allowed",
+//     };
+//   }
+
+//   const fileBuffer = await file.toBuffer();
+//   const fileName = `${userId}.${fileExt}`;
+//   const filePath = path.join(uploadImageDir, fileName);
+//   if (user.image) {
+//     const oldFilePath = path.join(uploadImageDir, path.basename(user.image));
+//     await fs.unlink(oldFilePath);
+//   }
+
+//   await fs.writeFile(filePath, fileBuffer);
+
+//   const updateduser = await prisma.user.update({
+//     where: { id: userId },
+//     data: { image: `/uploads/images/${fileName}` },
+//   });
+
+//   return {
+//     success: true,
+//     message: "Image updated successfully",
+//     data: updateduser,
+//   };
+// };
+
+const updateUserImage = async (userId: string, file: MultipartFile) => {
+  if (!file) {
+    throw new Error("No file uploaded!");
+  }
+  console.log("File received:", file);
+
+  try {
+    // Đọc file buffer để upload
+    const fileBuffer = await file.toBuffer();
+    console.log("File buffer length:", fileBuffer.length);
+
+    // Upload lên Cloudinary từ buffer
+    const uploadResult = await cloudinary.uploader.upload(
+      `data:image/jpeg;base64,${fileBuffer.toString("base64")}`,
+      {
+        folder: "avatars",
+        resource_type: "image",
+      }
+    );
+    console.log("Upload result:", uploadResult);
+    if (!uploadResult || typeof uploadResult !== "object") {
+      throw new Error("Upload failed!");
+    }
+
+    // Cập nhật ảnh trong database
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data: { image: (uploadResult as any).secure_url },
+    });
+
+    if (!updatedUser) {
+      throw new Error("User not found");
+    }
+
+    return {
+      success: true,
+      message: "Upload successfully",
+      url: (uploadResult as any).secure_url,
+    };
+  } catch (error) {
+    console.error("Error uploading image:", error);
+    throw new Error("Upload failed!");
+  }
+};
+
 export const UserService = {
   getAllUsers,
   getUser,
   getUserById,
   updateUserById,
+  updateUserImage,
 };

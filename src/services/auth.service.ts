@@ -79,7 +79,7 @@ export const loginUserService = async (
   const accessToken = jwt.sign(
     { id: user.id, role: user.role },
     process.env.SECRET_KEY,
-    { expiresIn: "1h" }
+    { expiresIn: "7h" }
   );
 
   // Tạo Refresh Token
@@ -89,12 +89,6 @@ export const loginUserService = async (
     { expiresIn: "7d" }
   );
 
-  // Cập nhật refreshToken trong DB nếu hệ thống cần lưu
-
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { refreshToken },
-  });
   // Lưu Refresh Token vào HTTP-only Cookie (bảo mật hơn)
   reply.cookie("refreshToken", refreshToken, {
     httpOnly: true,
@@ -131,47 +125,45 @@ export const verifyOTPService = async (email: string, otp: string) => {
  * 📌 Cấp lại refreshToken mới
  */
 
-export const refreshTokenService = async (refreshToken: string) => {
+export const refreshTokenService = async (
+  request: FastifyRequest,
+  reply: FastifyReply
+) => {
   try {
-    // Kiểm tra refreshToken hợp lệ
+    // ✅ Lấy refreshToken từ HTTP-only Cookie
+    const refreshToken = request.cookies.refreshToken;
+    console.log("Check refreshToken", refreshToken);
+    if (!refreshToken) {
+      throw new Error("No refresh token provided");
+    }
+
+    // ✅ Kiểm tra Refresh Token hợp lệ
     const decoded = jwt.verify(
       refreshToken,
       process.env.REFRESH_SECRET_KEY!
     ) as jwt.JwtPayload;
 
-    const user = await prisma.user.findUnique({ where: { id: decoded.id } });
-
-    if (!user || user.refreshToken !== refreshToken) {
-      throw new Error("Refresh Token is not valid");
-    }
-
-    // ✅ Tạo accessToken mới
+    // ✅ Tạo Access Token mới
     const newAccessToken = jwt.sign(
-      { id: user.id, role: user.role },
+      { id: decoded.id },
       process.env.SECRET_KEY!,
-      { expiresIn: "1h" }
+      { expiresIn: "7h" }
     );
 
-    // 🔥 Tùy chọn: Cập nhật refreshToken mới
-    const newRefreshToken = jwt.sign(
-      { id: user.id },
-      process.env.REFRESH_SECRET_KEY!,
-      { expiresIn: "7d" }
-    );
-
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { refreshToken: newRefreshToken },
-    });
-
-    return {
-      success: true,
-      message: "AccessToken reissued successfully",
+    return createResponse(true, "Token refreshed successfully", {
       accessToken: newAccessToken,
-      refreshToken: newRefreshToken, // Trả về refreshToken mới nếu cập nhật
-    };
+    });
   } catch (error) {
-    return createResponse(false, "Invalid or expired refresh token", null);
+    console.error("Refresh Token Error:", error);
+
+    // ❌ Nếu Refresh Token hết hạn hoặc không hợp lệ, xóa cookie
+    reply.clearCookie("refreshToken", { path: "/" });
+
+    return createResponse(
+      false,
+      "Invalid or expired refresh token. Please login again.",
+      null
+    );
   }
 };
 

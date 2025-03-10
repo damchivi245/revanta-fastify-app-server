@@ -45,16 +45,10 @@ const verifyOTP = async (
 };
 
 const refreshToken = async (request: FastifyRequest, reply: FastifyReply) => {
-  const refreshToken = request.cookies.refreshToken; // Lấy từ cookie
-  if (!refreshToken) {
-    return reply
-      .status(400)
-      .send({ success: false, message: "Missing refresh token" });
-  }
-
-  const result = await refreshTokenService(refreshToken);
+  const result = await refreshTokenService(request, reply); // Truyền toàn bộ request và reply
   return reply.code(201).send(result);
 };
+
 const getUserByToken = async (request: FastifyRequest, reply: FastifyReply) => {
   const result = await me(request);
   return reply.code(201).send(result);

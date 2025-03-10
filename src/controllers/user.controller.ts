@@ -51,12 +51,27 @@ const updateUserById = async (
   const result = await UserService.updateUserById(id, request.body);
   return reply.code(201).send(result);
 };
+const updateUserImage = async (
+  request: FastifyRequest<{ Params: IdParams }>,
+  reply: FastifyReply
+) => {
+  const { id } = request.params;
+  const file = await request.file();
+
+  if (!file) {
+    return reply.code(201).status(400).send({ error: "No file uploaded" });
+  }
+
+  const result = await UserService.updateUserImage(id, file);
+  return reply.code(201).send(result);
+};
 
 const userController = {
   getAllUsers: tryCatchWrapper(tryCatchError(getAllUsers)),
   getUser: tryCatchWrapper(tryCatchError(getUser)),
   getUserById: tryCatchWrapper(tryCatchError(getUserById)),
   updateUserById: tryCatchWrapper(tryCatchError(updateUserById)),
+  updateUserImage: tryCatchWrapper(tryCatchError(updateUserImage)),
 };
 
 export default userController;

@@ -15,6 +15,7 @@ export default async function userRoutes(fastify: FastifyInstance) {
        * 📌 PATCH Method
        */
       user.patch("/:id", userController.updateUserById);
+      user.patch("/upload-avatar/:id", userController.updateUserImage);
     },
     { prefix: "/api/users" }
   );
