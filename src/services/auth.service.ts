@@ -176,6 +176,7 @@ export const me = async (request: any) => {
       firstName: true,
       lastName: true,
       email: true,
+      image: true,
       address: true,
       phone: true,
       bookings: true,

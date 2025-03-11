@@ -12,6 +12,7 @@ import path from "path";
 import mime from "mime-types";
 
 import { MultipartFile } from "@fastify/multipart";
+import cloudinary from "../config/cloudinary";
 
 const prisma = new PrismaClient();
 const uploadModelDir = path.join(__dirname, "..", "uploads", "models");
@@ -19,7 +20,7 @@ export const uploadImageDir = path.join(__dirname, "..", "uploads", "images");
 
 const MAX_MODEL_SIZE = 500 * 1024 * 1024;
 
-//📌 Lấy toàn bộ dữ liệu car
+//📌 Get all car
 const getAllCars = async () => {
   const cars = await prisma.car.findMany({
     include: {
@@ -39,9 +40,7 @@ const getAllCars = async () => {
   return createResponse(true, "Fetched all Cars successfully", cars);
 };
 
-/**
- * 📌 Lấy dữ liệu car theo ID
- */
+// 📌 Get car ID
 const getCarById = async (carId: string) => {
   // Kiểm tra car có tồn tại không
   const existingCar = await prisma.car.findUnique({
@@ -67,9 +66,7 @@ const getCarById = async (carId: string) => {
   return createResponse(true, "Car has been found", fetchCar);
 };
 
-/**
- * 📌 Lấy dữ liệu car theo điều kiện lọc
- */
+// 📌 Get car by filter
 const getCars = async (request: CreateCarInput) => {
   const filters = Object.fromEntries(
     Object.entries(request).filter(
@@ -97,7 +94,7 @@ const getCars = async (request: CreateCarInput) => {
   return createResponse(true, "Fetched cars successfully", cars);
 };
 
-// 📌 Tạo mới car
+// 📌 Create new car
 const createCar = async (carData: CreateCarInput) => {
   const validatedData = createCarSchema.parse(carData);
 
@@ -143,9 +140,7 @@ const createCar = async (carData: CreateCarInput) => {
   );
 };
 
-/**
- * 📌 Xóa dữ liệu car theo ID
- */
+// 📌 Delete car by Id
 const deleteCarById = async (carId: string) => {
   const existingCar = await prisma.car.delete({
     where: { id: carId },
@@ -159,9 +154,7 @@ const deleteCarById = async (carId: string) => {
   );
 };
 
-/**
- * 📌 Cập nhật dữ liệu car theo ID
- */
+// 📌 Update car by Id
 const updateCarById = async (carId: string, updateData: UpdateCarInput) => {
   const validatedParseResult = updateCarSchema.safeParse(updateData);
   if (!validatedParseResult.success) {
@@ -200,117 +193,240 @@ const updateCarById = async (carId: string, updateData: UpdateCarInput) => {
   );
 };
 
-// 📌 Cập nhật hình ảnh cho xe
-const updateCarImage = async (carId: string, file: MultipartFile) => {
-  await fs.mkdir(uploadImageDir, { recursive: true });
+// 📌 Update car image
+// const updateCarImage = async (carId: string, file: MultipartFile) => {
+//   await fs.mkdir(uploadImageDir, { recursive: true });
 
-  const car = await prisma.car.findUnique({ where: { id: carId } });
-  if (!car) return { success: false, message: "Car not found" };
+//   const car = await prisma.car.findUnique({ where: { id: carId } });
+//   if (!car) return { success: false, message: "Car not found" };
 
-  const fileExt = mime.extension(file.mimetype) || "jpg";
-  if (!["jpg", "jpeg"].includes(fileExt)) {
-    return {
-      success: false,
-      message: "Invalid file type. Only JPG/JPEG allowed",
-    };
-  }
+//   const fileExt = mime.extension(file.mimetype) || "jpg";
+//   if (!["jpg", "jpeg"].includes(fileExt)) {
+//     return {
+//       success: false,
+//       message: "Invalid file type. Only JPG/JPEG allowed",
+//     };
+//   }
 
-  const fileBuffer = await file.toBuffer();
-  const fileName = `${carId}.${fileExt}`;
-  const filePath = path.join(uploadImageDir, fileName);
-  if (car.image) {
-    const oldFilePath = path.join(uploadImageDir, path.basename(car.image));
-    await fs.unlink(oldFilePath);
-  }
+//   const fileBuffer = await file.toBuffer();
+//   const fileName = `${carId}.${fileExt}`;
+//   const filePath = path.join(uploadImageDir, fileName);
+//   if (car.image) {
+//     const oldFilePath = path.join(uploadImageDir, path.basename(car.image));
+//     await fs.unlink(oldFilePath);
+//   }
 
-  await fs.writeFile(filePath, fileBuffer);
+//   await fs.writeFile(filePath, fileBuffer);
 
-  const updatedCar = await prisma.car.update({
-    where: { id: carId },
-    data: { image: `/uploads/images/${fileName}` },
-  });
+//   const updatedCar = await prisma.car.update({
+//     where: { id: carId },
+//     data: { image: `/uploads/images/${fileName}` },
+//   });
 
-  return {
-    success: true,
-    message: "Image updated successfully",
-    data: updatedCar,
-  };
-};
+//   return {
+//     success: true,
+//     message: "Image updated successfully",
+//     data: updatedCar,
+//   };
+// };
 
-// 📌 Thêm model 3D xe
+// 📌 Update car model 3D
+// const updateCarModel3d = async (carId: string, file: MultipartFile) => {
+//   await fs.mkdir(uploadModelDir, { recursive: true });
+
+//   const car = await prisma.car.findUnique({ where: { id: carId } });
+//   if (!car) return { success: false, message: "Car not found" };
+
+//   const fileExt = mime.extension(file.mimetype) || "glb";
+//   if (!["glb", "gltf"].includes(fileExt)) {
+//     return {
+//       success: false,
+//       message: "Invalid file type. Only GLB/GLTF allowed",
+//     };
+//   }
+
+//   const fileBuffer = await file.toBuffer();
+//   if (fileBuffer.length > MAX_MODEL_SIZE) {
+//     return createResponse(false, "File size exceeds the 500MB limit");
+//   }
+
+//   const fileName = `${carId}.${fileExt}`;
+//   const filePath = path.join(uploadModelDir, fileName);
+
+//   if (car.model3d) {
+//     const oldFilePath = path.join(uploadModelDir, path.basename(car.model3d));
+
+//     await fs.unlink(oldFilePath);
+//   }
+
+//   await fs.writeFile(filePath, fileBuffer);
+
+//   const updatedCar = await prisma.car.update({
+//     where: { id: carId },
+//     data: { model3d: `/uploads/models/${fileName}` },
+//   });
+
+//   return {
+//     success: true,
+//     message: "3D model updated successfully",
+//     data: updatedCar,
+//   };
+// };
+
 const updateCarModel3d = async (carId: string, file: MultipartFile) => {
-  await fs.mkdir(uploadModelDir, { recursive: true });
+  if (!file) {
+    throw new Error("No file uploaded!");
+  }
 
-  const car = await prisma.car.findUnique({ where: { id: carId } });
-  if (!car) return { success: false, message: "Car not found" };
+  return new Promise((resolve, reject) => {
+    const uploadStream = cloudinary.uploader.upload_stream(
+      {
+        folder: "car_models",
+        resource_type: "raw", // Định dạng file 3D
+        format: "glb", // Giữ đúng định dạng
+      },
+      async (error, uploadResult) => {
+        if (error) {
+          return reject(new Error("Upload failed: " + error.message));
+        }
 
-  const fileExt = mime.extension(file.mimetype) || "glb";
-  if (!["glb", "gltf"].includes(fileExt)) {
-    return {
-      success: false,
-      message: "Invalid file type. Only GLB/GLTF allowed",
-    };
+        // Cập nhật đường dẫn model 3D trong database
+        const updatedCar = await prisma.car.update({
+          where: { id: carId },
+          data: { model3d: uploadResult?.secure_url },
+        });
+
+        if (!updatedCar) {
+          return reject(new Error("Car not found"));
+        }
+
+        resolve(
+          createResponse(true, "Upload successfully", uploadResult?.secure_url)
+        );
+      }
+    );
+
+    // Đọc file buffer và gửi vào stream
+    file.file.pipe(uploadStream);
+  });
+};
+
+// 📌 Update car image
+const updateCarImage = async (carId: string, file: MultipartFile) => {
+  if (!file) {
+    throw new Error("No file uploaded!");
   }
 
   const fileBuffer = await file.toBuffer();
-  if (fileBuffer.length > MAX_MODEL_SIZE) {
-    return createResponse(false, "File size exceeds the 500MB limit");
+
+  const uploadResult = await cloudinary.uploader.upload(
+    `data:image/jpeg;base64,${fileBuffer.toString("base64")}`,
+    {
+      folder: "cars",
+      resource_type: "image",
+    }
+  );
+  if (!uploadResult || typeof uploadResult !== "object") {
+    throw new Error("Upload failed!");
   }
-
-  const fileName = `${carId}.${fileExt}`;
-  const filePath = path.join(uploadModelDir, fileName);
-
-  if (car.model3d) {
-    const oldFilePath = path.join(uploadModelDir, path.basename(car.model3d));
-
-    await fs.unlink(oldFilePath);
-  }
-
-  await fs.writeFile(filePath, fileBuffer);
 
   const updatedCar = await prisma.car.update({
     where: { id: carId },
-    data: { model3d: `/uploads/models/${fileName}` },
+    data: { image: (uploadResult as any).secure_url },
   });
 
-  return {
-    success: true,
-    message: "3D model updated successfully",
-    data: updatedCar,
-  };
+  if (!updatedCar) {
+    throw new Error("Car not found");
+  }
+
+  return createResponse(
+    true,
+    "Upload successfully",
+    (uploadResult as any).secure_url
+  );
 };
 
+// 📌 Delete car model 3D
 const deleteCarModel3d = async (carId: string) => {
+  // Lấy thông tin model 3D từ database
   const car = await prisma.car.findUnique({
     where: { id: carId },
+    select: { model3d: true },
   });
 
   if (!car || !car.model3d) {
-    throw new Error("Car not found or no model3D to delete");
+    throw new Error("Car model not found!");
   }
 
-  const filePath = path.join(uploadModelDir, path.basename(car.model3d));
+  // Lấy public_id từ URL Cloudinary
+  const publicId = car.model3d.split("/").pop();
+  console.log("Check publicId", publicId);
+  if (!publicId) {
+    throw new Error("Invalid Cloudinary URL!");
+  }
 
-  await fs.unlink(filePath).catch((err: NodeJS.ErrnoException) => {
-    console.error(`Failed to delete file: ${filePath}`, err);
+  // Gửi yêu cầu xóa lên Cloudinary
+  const result = await cloudinary.uploader.destroy(`car_models/${publicId}`, {
+    resource_type: "raw",
   });
+  console.log("Check result", result);
+  if (result.result !== "ok") {
+    throw new Error("Failed to delete model from Cloudinary.");
+  }
 
+  // Cập nhật database: Xóa đường dẫn model 3D
   await prisma.car.update({
     where: { id: carId },
     data: { model3d: null },
   });
 
-  return createResponse(true, "3D model deleted successfully");
+  return createResponse(true, "Model deleted successfully");
+};
+
+// 📌 Delete car image
+const deleteCarImage = async (carId: string) => {
+  const car = await prisma.car.findUnique({
+    where: { id: carId },
+    select: { image: true },
+  });
+
+  if (!car || !car.image) {
+    throw new Error("Car not found or no image to delete.");
+  }
+
+  const publicId = car.image.split("/").slice(-2).join("/").split(".")[0];
+
+  const result = await cloudinary.uploader.destroy(publicId);
+
+  if (result.result !== "ok") {
+    throw new Error("Failed to delete image from Cloudinary.");
+  }
+
+  const updateCar = await prisma.car.update({
+    where: { id: carId },
+    data: { image: null },
+  });
+
+  if (!updateCar) {
+    throw new Error("Failed to update database.");
+  }
+
+  return { success: true, message: "Image deleted successfully." };
 };
 
 export const CarService = {
   getAllCars,
   getCarById,
   getCars,
+
   createCar,
+
   deleteCarById,
+
   updateCarById,
   updateCarModel3d,
   updateCarImage,
+
+  deleteCarImage,
   deleteCarModel3d,
 };

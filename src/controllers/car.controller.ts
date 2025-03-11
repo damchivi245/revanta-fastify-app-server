@@ -104,6 +104,16 @@ const deleteCarModel3d = async (
   return reply.code(201).send(result);
 };
 
+const deleteCarImage = async (
+  request: FastifyRequest<{ Params: IdParams }>,
+  reply: FastifyReply
+) => {
+  const { id } = request.params;
+
+  const result = await CarService.deleteCarImage(id);
+  return reply.code(201).send(result);
+};
+
 const carController = {
   getAllCars: tryCatchWrapper(tryCatchError(getAllCars)),
   getCars: tryCatchWrapper(tryCatchError(getCars)),
@@ -116,6 +126,7 @@ const carController = {
   updateCarImage: tryCatchWrapper(tryCatchError(updateCarImage)),
 
   deleteCarById: tryCatchWrapper(tryCatchError(deleteCarById)),
+  deleteCarImage: tryCatchWrapper(tryCatchError(deleteCarImage)),
   deleteCarModel3d: tryCatchWrapper(tryCatchError(deleteCarModel3d)),
 };
 

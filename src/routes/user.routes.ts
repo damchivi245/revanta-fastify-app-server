@@ -12,6 +12,11 @@ export default async function userRoutes(fastify: FastifyInstance) {
       user.get("/:id", userController.getUserById);
 
       /**
+       * 📌 DELETE Method
+       */
+      user.delete("/:id/delete-image", userController.deleteUserImageById);
+
+      /**
        * 📌 PATCH Method
        */
       user.patch("/:id", userController.updateUserById);

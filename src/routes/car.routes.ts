@@ -13,13 +13,14 @@ export default async function carRoutes(fastify: FastifyInstance) {
       car.post("/", carController.createUser);
 
       //📌 PATCH Method
-      // car.patch("/:id", carController.updateCarById);
-      // car.patch("/upload-model/:id", carController.updateCarModel3d);
-      car.patch("/upload-image/:id", carController.updateCarImage);
+      car.patch("/:id", carController.updateCarById);
+      car.patch("/:id/upload-model", carController.updateCarModel3d);
+      car.patch("/:id/upload-image", carController.updateCarImage);
 
       //📌 DELETE Method
       car.delete("/:id", carController.deleteCarById);
-      car.delete("/delete-model", carController.deleteCarModel3d);
+      car.delete("/:id/delete-image", carController.deleteCarImage);
+      car.delete("/:id/delete-model", carController.deleteCarModel3d);
     },
     { prefix: "/api/cars" }
   );

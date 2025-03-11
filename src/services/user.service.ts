@@ -101,6 +101,36 @@ const getUserById = async (userId: string) => {
   return createResponse(true, `User "${user?.email}" has been found`, user);
 };
 
+const deleteUserImage = async (userId: string) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { image: true },
+  });
+
+  if (!user || !user.image) {
+    throw new Error("User not found or no image to delete.");
+  }
+
+  const publicId = user.image.split("/").slice(-2).join("/").split(".")[0];
+
+  const result = await cloudinary.uploader.destroy(publicId);
+
+  if (result.result !== "ok") {
+    throw new Error("Failed to delete image from Cloudinary.");
+  }
+
+  const updateUser = await prisma.user.update({
+    where: { id: userId },
+    data: { image: null },
+  });
+
+  if (!updateUser) {
+    throw new Error("Failed to update database.");
+  }
+
+  return createResponse(true, "Image deleted successfully.", updateUser);
+};
+
 /**
  * 📌 Cập nhật thông tin người dùng theo ID
  */
@@ -177,51 +207,43 @@ const updateUserImage = async (userId: string, file: MultipartFile) => {
   if (!file) {
     throw new Error("No file uploaded!");
   }
-  console.log("File received:", file);
 
-  try {
-    // Đọc file buffer để upload
-    const fileBuffer = await file.toBuffer();
-    console.log("File buffer length:", fileBuffer.length);
+  const fileBuffer = await file.toBuffer();
 
-    // Upload lên Cloudinary từ buffer
-    const uploadResult = await cloudinary.uploader.upload(
-      `data:image/jpeg;base64,${fileBuffer.toString("base64")}`,
-      {
-        folder: "avatars",
-        resource_type: "image",
-      }
-    );
-    console.log("Upload result:", uploadResult);
-    if (!uploadResult || typeof uploadResult !== "object") {
-      throw new Error("Upload failed!");
+  const uploadResult = await cloudinary.uploader.upload(
+    `data:image/jpeg;base64,${fileBuffer.toString("base64")}`,
+    {
+      folder: "avatars",
+      resource_type: "image",
     }
-
-    // Cập nhật ảnh trong database
-    const updatedUser = await prisma.user.update({
-      where: { id: userId },
-      data: { image: (uploadResult as any).secure_url },
-    });
-
-    if (!updatedUser) {
-      throw new Error("User not found");
-    }
-
-    return {
-      success: true,
-      message: "Upload successfully",
-      url: (uploadResult as any).secure_url,
-    };
-  } catch (error) {
-    console.error("Error uploading image:", error);
+  );
+  if (!uploadResult || typeof uploadResult !== "object") {
     throw new Error("Upload failed!");
   }
+
+  const updatedUser = await prisma.user.update({
+    where: { id: userId },
+    data: { image: (uploadResult as any).secure_url },
+  });
+
+  if (!updatedUser) {
+    throw new Error("User not found");
+  }
+
+  return createResponse(
+    true,
+    "Upload successfully",
+    (uploadResult as any).secure_url
+  );
 };
 
 export const UserService = {
   getAllUsers,
   getUser,
   getUserById,
+
+  deleteUserImage,
+
   updateUserById,
   updateUserImage,
 };

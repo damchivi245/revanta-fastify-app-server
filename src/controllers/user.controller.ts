@@ -43,6 +43,15 @@ const getUserById = async (
   return reply.code(201).send(result);
 };
 
+const deleteUserImageById = async (
+  request: FastifyRequest<{ Params: IdParams }>,
+  reply: FastifyReply
+) => {
+  const { id } = request.params;
+  const result = await UserService.deleteUserImage(id);
+  return reply.code(201).send(result);
+};
+
 const updateUserById = async (
   request: FastifyRequest<{ Params: IdParams; Body: UpdateUserInput }>,
   reply: FastifyReply
@@ -70,6 +79,9 @@ const userController = {
   getAllUsers: tryCatchWrapper(tryCatchError(getAllUsers)),
   getUser: tryCatchWrapper(tryCatchError(getUser)),
   getUserById: tryCatchWrapper(tryCatchError(getUserById)),
+
+  deleteUserImageById: tryCatchWrapper(tryCatchError(deleteUserImageById)),
+
   updateUserById: tryCatchWrapper(tryCatchError(updateUserById)),
   updateUserImage: tryCatchWrapper(tryCatchError(updateUserImage)),
 };
