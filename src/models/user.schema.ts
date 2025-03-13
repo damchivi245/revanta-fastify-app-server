@@ -52,10 +52,10 @@ export const loginUserSchema = z.object({
 
 // Schema cập nhật user
 export const updateUserSchema = z.object({
-  firstName: z.string().optional().nullable(),
-  lastName: z.string().optional().nullable(),
-  address: z.string().optional().nullable(),
-  phone: phoneSchema,
+  firstName: z.string().optional().or(z.literal("")),
+  lastName: z.string().optional().or(z.literal("")),
+  address: z.string().optional().or(z.literal("")),
+  phone: phoneSchema.optional().or(z.literal("")),
   role: z
     .nativeEnum(Role, {
       errorMap: () => ({ message: "Role must be either 'USER' or 'ADMIN'" }),

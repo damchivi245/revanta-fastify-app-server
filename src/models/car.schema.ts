@@ -33,9 +33,6 @@ export const createCarSchema = z.object({
   // Mảng màu sắc
   colors: z.array(z.string()).optional(),
 
-  // Mảng tiện nghi (UUID của Amenities)
-  amenities: z.array(z.string().uuid()).optional(),
-
   // Mảng địa điểm (UUID của Locations)
   locations: z.array(
     z.object({
@@ -71,9 +68,6 @@ export const updateCarSchema = z.object({
 
   // Mảng màu sắc
   colors: z.array(z.string()).optional(),
-
-  // Mảng tiện nghi
-  amenities: z.array(z.string().uuid()).optional(),
 
   // Mảng địa điểm
   locations: z

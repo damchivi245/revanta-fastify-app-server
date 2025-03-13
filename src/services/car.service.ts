@@ -20,24 +20,76 @@ export const uploadImageDir = path.join(__dirname, "..", "uploads", "images");
 
 const MAX_MODEL_SIZE = 500 * 1024 * 1024;
 
-//📌 Get all car
-const getAllCars = async () => {
-  const cars = await prisma.car.findMany({
-    include: {
-      locations: {
-        include: {
-          location: {
-            select: { name: true },
+const getCars = async (
+  request: CreateCarInput & { page?: number; limit?: number }
+) => {
+  const { name, brand, model, year, price, colors, locations, page, limit } =
+    request;
+
+  // Chuyển page và limit thành số nguyên
+  const pageNumber = parseInt((page ?? 1).toString());
+  const pageSize = parseInt((limit ?? 6).toString());
+  const skip = (pageNumber - 1) * pageSize;
+
+  const filters: any = {};
+
+  // Lọc theo name, brand, model
+  if (name) filters.name = { contains: name, mode: "insensitive" };
+  if (brand) filters.brand = { contains: brand, mode: "insensitive" };
+  if (model) filters.model = { contains: model, mode: "insensitive" };
+  if (year) filters.year = year;
+  if (price) filters.price = price;
+
+  // Lọc theo màu sắc
+  if (colors) {
+    filters.colors = {
+      hasSome: Array.isArray(colors) ? colors : [colors],
+      mode: "insensitive",
+    };
+  }
+
+  // Lọc theo location
+  if (locations) {
+    filters.locations = {
+      some: {
+        location: {
+          name: {
+            in: Array.isArray(locations) ? locations : [locations],
+            mode: "insensitive",
           },
         },
       },
-    },
-  });
-
-  if (cars.length === 0) {
-    return createResponse(false, "Data is empty", null);
+    };
   }
-  return createResponse(true, "Fetched all Cars successfully", cars);
+
+  // Truy vấn dữ liệu với Prisma
+  const [cars, total] = await prisma.$transaction([
+    prisma.car.findMany({
+      where: filters,
+      include: {
+        locations: {
+          include: {
+            location: { select: { name: true } },
+          },
+        },
+      },
+      skip,
+      take: pageSize,
+    }),
+    prisma.car.count({ where: filters }),
+  ]);
+
+  return {
+    success: true,
+    message: "Fetched cars successfully",
+    data: cars,
+    pagination: {
+      total,
+      page: pageNumber,
+      limit: pageSize,
+      totalPages: Math.ceil(total / pageSize),
+    },
+  };
 };
 
 // 📌 Get car ID
@@ -64,34 +116,6 @@ const getCarById = async (carId: string) => {
   });
 
   return createResponse(true, "Car has been found", fetchCar);
-};
-
-// 📌 Get car by filter
-const getCars = async (request: CreateCarInput) => {
-  const filters = Object.fromEntries(
-    Object.entries(request).filter(
-      ([_, value]) => value !== undefined && value !== ""
-    )
-  );
-  const cars = await prisma.car.findMany({
-    where: {
-      ...filters,
-      name: request.name
-        ? { contains: request.name, mode: "insensitive" }
-        : undefined,
-      brand: request.brand
-        ? { contains: request.brand, mode: "insensitive" }
-        : undefined,
-      model: request.model
-        ? { contains: request.model, mode: "insensitive" }
-        : undefined,
-    },
-  });
-  if (!cars) {
-    throw new Error("Cars not found");
-  }
-
-  return createResponse(true, "Fetched cars successfully", cars);
 };
 
 // 📌 Create new car
@@ -192,86 +216,6 @@ const updateCarById = async (carId: string, updateData: UpdateCarInput) => {
     updatedCar
   );
 };
-
-// 📌 Update car image
-// const updateCarImage = async (carId: string, file: MultipartFile) => {
-//   await fs.mkdir(uploadImageDir, { recursive: true });
-
-//   const car = await prisma.car.findUnique({ where: { id: carId } });
-//   if (!car) return { success: false, message: "Car not found" };
-
-//   const fileExt = mime.extension(file.mimetype) || "jpg";
-//   if (!["jpg", "jpeg"].includes(fileExt)) {
-//     return {
-//       success: false,
-//       message: "Invalid file type. Only JPG/JPEG allowed",
-//     };
-//   }
-
-//   const fileBuffer = await file.toBuffer();
-//   const fileName = `${carId}.${fileExt}`;
-//   const filePath = path.join(uploadImageDir, fileName);
-//   if (car.image) {
-//     const oldFilePath = path.join(uploadImageDir, path.basename(car.image));
-//     await fs.unlink(oldFilePath);
-//   }
-
-//   await fs.writeFile(filePath, fileBuffer);
-
-//   const updatedCar = await prisma.car.update({
-//     where: { id: carId },
-//     data: { image: `/uploads/images/${fileName}` },
-//   });
-
-//   return {
-//     success: true,
-//     message: "Image updated successfully",
-//     data: updatedCar,
-//   };
-// };
-
-// 📌 Update car model 3D
-// const updateCarModel3d = async (carId: string, file: MultipartFile) => {
-//   await fs.mkdir(uploadModelDir, { recursive: true });
-
-//   const car = await prisma.car.findUnique({ where: { id: carId } });
-//   if (!car) return { success: false, message: "Car not found" };
-
-//   const fileExt = mime.extension(file.mimetype) || "glb";
-//   if (!["glb", "gltf"].includes(fileExt)) {
-//     return {
-//       success: false,
-//       message: "Invalid file type. Only GLB/GLTF allowed",
-//     };
-//   }
-
-//   const fileBuffer = await file.toBuffer();
-//   if (fileBuffer.length > MAX_MODEL_SIZE) {
-//     return createResponse(false, "File size exceeds the 500MB limit");
-//   }
-
-//   const fileName = `${carId}.${fileExt}`;
-//   const filePath = path.join(uploadModelDir, fileName);
-
-//   if (car.model3d) {
-//     const oldFilePath = path.join(uploadModelDir, path.basename(car.model3d));
-
-//     await fs.unlink(oldFilePath);
-//   }
-
-//   await fs.writeFile(filePath, fileBuffer);
-
-//   const updatedCar = await prisma.car.update({
-//     where: { id: carId },
-//     data: { model3d: `/uploads/models/${fileName}` },
-//   });
-
-//   return {
-//     success: true,
-//     message: "3D model updated successfully",
-//     data: updatedCar,
-//   };
-// };
 
 const updateCarModel3d = async (carId: string, file: MultipartFile) => {
   if (!file) {
@@ -415,7 +359,6 @@ const deleteCarImage = async (carId: string) => {
 };
 
 export const CarService = {
-  getAllCars,
   getCarById,
   getCars,
 

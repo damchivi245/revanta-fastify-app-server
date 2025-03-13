@@ -4,8 +4,7 @@ import dotenv from "dotenv";
 import fastifyCookie from "@fastify/cookie";
 import cors from "@fastify/cors"; // Import plugin cookie
 import jwt from "@fastify/jwt";
-import prismaPlugin from "./src/plugins/prisma"; // Import plugin Prisma
-
+import auth from "@fastify/auth";
 import fastifyMultipart from "@fastify/multipart";
 
 import authRoutes from "./src/routes/auth.routes";
@@ -28,14 +27,14 @@ const fastify = Fastify({
     },
   },
 });
-fastify.register(fastifyCookie);
 
-// 🔹 Register plugin
-if (!process.env.SECRET_KEY) {
-  throw new Error("SECRET_KEY is not defined in the environment variables");
+fastify.register(auth);
+fastify.register(fastifyCookie);
+if (!process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET is not defined in the environment variables");
 }
 fastify.register(jwt, {
-  secret: process.env.SECRET_KEY,
+  secret: process.env.JWT_SECRET,
   sign: { expiresIn: "1h" }, // Thời gian hết hạn Access Token
 });
 fastify.register(cors, {

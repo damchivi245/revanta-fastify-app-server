@@ -1,10 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { UpdateUserInput, updateUserSchema } from "../models/user.schema";
 import { createResponse } from "../utils/response";
-// import fs from "fs/promises";
-// import path from "path";
-// import mime from "mime-types";
-// import { uploadImageDir } from "./car.service";
+
 import { MultipartFile } from "@fastify/multipart";
 import cloudinary from "../config/cloudinary";
 
@@ -167,49 +164,32 @@ const updateUserById = async (userId: string, updateData: UpdateUserInput) => {
   );
 };
 
-// const updateUserImage = async (userId: string, file: MultipartFile) => {
-//   await fs.mkdir(uploadImageDir, { recursive: true });
-
-//   const user = await prisma.user.findUnique({ where: { id: userId } });
-//   if (!user) return { success: false, message: "user not found" };
-
-//   const fileExt = mime.extension(file.mimetype) || "jpg";
-//   if (!["jpg", "jpeg"].includes(fileExt)) {
-//     return {
-//       success: false,
-//       message: "Invalid file type. Only JPG/JPEG allowed",
-//     };
-//   }
-
-//   const fileBuffer = await file.toBuffer();
-//   const fileName = `${userId}.${fileExt}`;
-//   const filePath = path.join(uploadImageDir, fileName);
-//   if (user.image) {
-//     const oldFilePath = path.join(uploadImageDir, path.basename(user.image));
-//     await fs.unlink(oldFilePath);
-//   }
-
-//   await fs.writeFile(filePath, fileBuffer);
-
-//   const updateduser = await prisma.user.update({
-//     where: { id: userId },
-//     data: { image: `/uploads/images/${fileName}` },
-//   });
-
-//   return {
-//     success: true,
-//     message: "Image updated successfully",
-//     data: updateduser,
-//   };
-// };
-
+// 📌 Update User Image
 const updateUserImage = async (userId: string, file: MultipartFile) => {
   if (!file) {
     throw new Error("No file uploaded!");
   }
 
-  const fileBuffer = await file.toBuffer();
+  // Lấy thông tin người dùng hiện tại
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { image: true },
+  });
 
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  // Nếu có ảnh cũ, xóa nó trên Cloudinary
+  if (user.image) {
+    const publicId = user.image.split("/").pop()?.split(".")[0]; // Lấy public_id từ URL ảnh
+    if (publicId) {
+      await cloudinary.uploader.destroy(`avatars/${publicId}`);
+    }
+  }
+
+  // Chuyển file thành Buffer và upload lên Cloudinary
+  const fileBuffer = await file.toBuffer();
   const uploadResult = await cloudinary.uploader.upload(
     `data:image/jpeg;base64,${fileBuffer.toString("base64")}`,
     {
@@ -217,24 +197,18 @@ const updateUserImage = async (userId: string, file: MultipartFile) => {
       resource_type: "image",
     }
   );
+
   if (!uploadResult || typeof uploadResult !== "object") {
     throw new Error("Upload failed!");
   }
 
+  // Cập nhật URL ảnh mới trong database
   const updatedUser = await prisma.user.update({
     where: { id: userId },
-    data: { image: (uploadResult as any).secure_url },
+    data: { image: uploadResult.secure_url },
   });
 
-  if (!updatedUser) {
-    throw new Error("User not found");
-  }
-
-  return createResponse(
-    true,
-    "Upload successfully",
-    (uploadResult as any).secure_url
-  );
+  return createResponse(true, "Upload successfully", uploadResult.secure_url);
 };
 
 export const UserService = {

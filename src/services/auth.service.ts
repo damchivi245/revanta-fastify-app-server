@@ -61,7 +61,7 @@ export const loginUserService = async (
   userData: LoginUserInput,
   reply: FastifyReply
 ) => {
-  if (!process.env.REFRESH_SECRET_KEY || !process.env.SECRET_KEY) {
+  if (!process.env.REFRESH_JWT_SECRET || !process.env.JWT_SECRET) {
     throw new Error("Missing JWT secret keys in environment variables");
   }
 
@@ -78,14 +78,14 @@ export const loginUserService = async (
   // Tạo Access Token
   const accessToken = jwt.sign(
     { id: user.id, role: user.role },
-    process.env.SECRET_KEY,
+    process.env.JWT_SECRET,
     { expiresIn: "7h" }
   );
 
   // Tạo Refresh Token
   const refreshToken = jwt.sign(
     { id: user.id },
-    process.env.REFRESH_SECRET_KEY,
+    process.env.REFRESH_JWT_SECRET,
     { expiresIn: "7d" }
   );
 
@@ -112,7 +112,7 @@ export const verifyOTPService = async (email: string, otp: string) => {
 
   const accessToken = jwt.sign(
     { id: user.id, role: user.role },
-    process.env.SECRET_KEY!,
+    process.env.JWT_SECRET!,
     { expiresIn: "1h" }
   );
 
@@ -140,13 +140,13 @@ export const refreshTokenService = async (
     // ✅ Kiểm tra Refresh Token hợp lệ
     const decoded = jwt.verify(
       refreshToken,
-      process.env.REFRESH_SECRET_KEY!
+      process.env.REFRESH_JWT_SECRET!
     ) as jwt.JwtPayload;
 
     // ✅ Tạo Access Token mới
     const newAccessToken = jwt.sign(
       { id: decoded.id },
-      process.env.SECRET_KEY!,
+      process.env.JWT_SECRET!,
       { expiresIn: "7h" }
     );
 
@@ -167,7 +167,7 @@ export const refreshTokenService = async (
   }
 };
 
-export const me = async (request: any) => {
+export const me = async (request: FastifyRequest) => {
   const userId = request.user.id;
   const user = await prisma.user.findUnique({
     where: { id: userId },

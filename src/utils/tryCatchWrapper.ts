@@ -6,17 +6,15 @@ type Controller<T extends RouteGenericInterface> = (
 ) => Promise<any>;
 
 export const tryCatchWrapper = <T extends RouteGenericInterface>(
-  fn: Controller<T>
-): Controller<T> => {
-  return async (req, reply) => {
+  fn: (request: FastifyRequest<T>, reply: FastifyReply) => Promise<any>
+) => {
+  return async (request: FastifyRequest<T>, reply: FastifyReply) => {
     try {
-      return await fn(req, reply);
-    } catch (error: any) {
-      req.log.error(error);
-      reply.status(500).send({
-        success: false,
-        message: "Internal Server Error",
-      });
+      return await fn(request, reply);
+    } catch (e: any) {
+      reply
+        .status(500)
+        .send({ success: false, message: "Internal Server Error" });
     }
   };
 };

@@ -6,10 +6,13 @@ export default async function authRoutes(fastify: FastifyInstance) {
   fastify.register(
     async (auth) => {
       // 📌 GET Method
-      auth.get("/me", {
-        preHandler: verifyToken,
-        handler: authController.getUserByToken,
-      });
+      auth.get(
+        "/me",
+        {
+          preHandler: verifyToken,
+        },
+        authController.getUserByToken
+      );
 
       /**
        * 📌 POST Method

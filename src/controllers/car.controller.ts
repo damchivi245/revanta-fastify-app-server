@@ -3,12 +3,7 @@ import { tryCatchError, tryCatchWrapper } from "../utils/tryCatchWrapper";
 import { CarService } from "../services/car.service";
 import { IdParams } from "../types/types";
 import { CreateCarInput, UpdateCarInput } from "../models/car.schema";
-import { MultipartFile } from "@fastify/multipart";
-
-const getAllCars = async (_request: FastifyRequest, reply: FastifyReply) => {
-  const result = await CarService.getAllCars();
-  return reply.code(201).send(result);
-};
+// import { MultipartFile } from "@fastify/multipart";
 
 const getCarById = async (
   request: FastifyRequest<{ Params: IdParams }>,
@@ -21,25 +16,23 @@ const getCarById = async (
 };
 
 const getCars = async (
-  request: FastifyRequest<{ Querystring: CreateCarInput }>,
+  request: FastifyRequest<{
+    Querystring: CreateCarInput & { page?: number; limit?: number };
+  }>,
   reply: FastifyReply
 ) => {
-  const { name, brand, model, year, price } = request.query;
-
-  if (!name && !brand && !model && !year && !price) {
-    return reply
-      .status(400)
-      .send({ success: false, message: "Missing search parameters" });
-  }
+  // Nếu không truyền tham số nào, lấy toàn bộ xe
   const result = await CarService.getCars(request.query);
-  return reply.code(201).send(result);
+
+  return reply.code(200).send(result);
 };
 
-const createUser = async (
+const createCar = async (
   request: FastifyRequest<{ Body: CreateCarInput }>,
   reply: FastifyReply
 ) => {
-  const result = await CarService.createCar(request.body);
+  const carData = request.body;
+  const result = await CarService.createCar(carData);
 
   return reply.code(201).send(result);
 };
@@ -115,11 +108,10 @@ const deleteCarImage = async (
 };
 
 const carController = {
-  getAllCars: tryCatchWrapper(tryCatchError(getAllCars)),
   getCars: tryCatchWrapper(tryCatchError(getCars)),
   getCarById: tryCatchWrapper(tryCatchError(getCarById)),
 
-  createUser: tryCatchWrapper(tryCatchError(createUser)),
+  createCar: tryCatchWrapper(tryCatchError(createCar)),
 
   updateCarById: tryCatchWrapper(tryCatchError(updateCarById)),
   updateCarModel3d: tryCatchWrapper(tryCatchError(updateCarModel3d)),
