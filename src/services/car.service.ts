@@ -144,6 +144,7 @@ const createCar = async (carData: CreateCarInput) => {
   const car = await prisma.car.create({
     data: {
       ...validatedData,
+      colors: ["default"],
       locations: {
         create: locationsData,
       },
