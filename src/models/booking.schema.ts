@@ -3,7 +3,7 @@ import { z } from "zod";
 export const createBookingSchema = z
   .object({
     carId: z.string().uuid(),
-    userId: z.string().uuid(),
+    pickUpLocation: z.string(),
     startDate: z
       .string()
       .transform((val) => new Date(val))
@@ -11,7 +11,6 @@ export const createBookingSchema = z
         message: "startDate cannot be in the past",
       }),
     endDate: z.string().transform((val) => new Date(val)),
-    email: z.string().email(),
   })
   .refine((data) => data.endDate > data.startDate, {
     message: "endDate must be greater than startDate",

@@ -11,7 +11,6 @@ export const verifyToken = async (
     if (!authHeader) {
       return reply.status(401).send({ message: "Token not found" });
     }
-
     const token = authHeader.split(" ")[1];
     const secret = process.env.JWT_SECRET;
     if (!secret) {

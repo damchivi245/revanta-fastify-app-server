@@ -72,14 +72,17 @@ export const loginUserService = async (
 
   // Kiểm tra user có tồn tại & mật khẩu có đúng không
   if (!user || !(await verifyPassword(userData.password, user.password))) {
-    throw new Error("Invalid Email or password");
+    return reply.status(401).send({
+      success: false,
+      message: "Invalid Email or password",
+    });
   }
 
   // Tạo Access Token
   const accessToken = jwt.sign(
     { id: user.id, role: user.role },
     process.env.JWT_SECRET,
-    { expiresIn: "7h" }
+    { expiresIn: "1h" }
   );
 
   // Tạo Refresh Token
@@ -95,7 +98,7 @@ export const loginUserService = async (
     secure: process.env.NODE_ENV === "production", // Chỉ bật Secure khi ở production
     sameSite: "strict",
     path: "/",
-    maxAge: 7 * 24 * 60 * 60, // 7 ngày
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 ngày
   });
 
   return createResponse(true, "Login successfully", { accessToken });
@@ -132,7 +135,6 @@ export const refreshTokenService = async (
   try {
     // ✅ Lấy refreshToken từ HTTP-only Cookie
     const refreshToken = request.cookies.refreshToken;
-    console.log("Check refreshToken", refreshToken);
     if (!refreshToken) {
       throw new Error("No refresh token provided");
     }
@@ -147,23 +149,31 @@ export const refreshTokenService = async (
     const newAccessToken = jwt.sign(
       { id: decoded.id },
       process.env.JWT_SECRET!,
-      { expiresIn: "7h" }
+      { expiresIn: "1h" }
     );
 
-    return createResponse(true, "Token refreshed successfully", {
-      accessToken: newAccessToken,
+    reply.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production", // Chỉ bật Secure khi ở production
+      sameSite: "strict",
+      path: "/",
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 ngày
     });
-  } catch (error) {
-    console.error("Refresh Token Error:", error);
 
+    return {
+      success: true,
+      message: "Token refreshed successfully",
+      statusCode: 200,
+      accessToken: newAccessToken,
+    };
+  } catch (error: any) {
     // ❌ Nếu Refresh Token hết hạn hoặc không hợp lệ, xóa cookie
     reply.clearCookie("refreshToken", { path: "/" });
 
-    return createResponse(
-      false,
-      "Invalid or expired refresh token. Please login again.",
-      null
-    );
+    return reply.status(401).send({
+      success: false,
+      message: "Invalid or expired refresh token. Please login again.",
+    });
   }
 };
 

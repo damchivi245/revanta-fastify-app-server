@@ -88,8 +88,15 @@ const getUserBookings = async (userId: string) => {
 };
 
 // 📌 Create Booking
-const bookingCar = async (bookingData: BookingInput) => {
+const bookingCar = async (bookingData: BookingInput, userId: string) => {
   const validatedData = createBookingSchema.parse(bookingData);
+  console.log("Check userId", userId);
+  const userExist = await prisma.user.findFirst({
+    where: { id: userId },
+  });
+  if (!userExist) {
+    throw new Error("User not found");
+  }
 
   return await prisma.$transaction(async (tx) => {
     // Kiểm tra xem xe đã bị đặt trong khoảng thời gian này chưa
@@ -108,23 +115,19 @@ const bookingCar = async (bookingData: BookingInput) => {
     }
 
     // Tạo OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpires = new Date(Date.now() + 5 * 60 * 1000);
+    // const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    // const otpExpires = new Date(Date.now() + 5 * 60 * 1000);
 
     // Tạo đơn đặt xe mới
     const booking = await tx.booking.create({
       data: {
-        userId: validatedData.userId,
+        userId: userId,
         carId: validatedData.carId,
+        pickUp: validatedData.pickUpLocation,
         startDate: new Date(validatedData.startDate),
         endDate: new Date(validatedData.endDate),
-        otp: hashOTP(otp),
-        otpExpires,
       },
     });
-
-    // Gửi OTP qua email
-    await sendOTP(validatedData.email, otp);
 
     return createResponse(
       true,

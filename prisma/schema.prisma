@@ -87,6 +87,7 @@ model Booking {
   car        Car           @relation(fields: [carId], references: [id])
   startDate  DateTime
   endDate    DateTime
+  pickUp     String
   status     BookingStatus @default(PENDING)
   otp        String?
   otpExpires DateTime?

@@ -34,7 +34,9 @@ const bookingCar = async (
   request: FastifyRequest<{ Body: BookingInput }>,
   reply: FastifyReply
 ) => {
-  const result = await BookingService.bookingCar(request.body);
+  const { id } = request.user;
+  console.log("check id", request.user);
+  const result = await BookingService.bookingCar(request.body, id);
   return reply.code(201).send(result);
 };
 

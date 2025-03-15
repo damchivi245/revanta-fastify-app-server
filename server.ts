@@ -28,8 +28,10 @@ const fastify = Fastify({
   },
 });
 
+fastify.register(fastifyCookie, {
+  hook: "onRequest",
+});
 fastify.register(auth);
-fastify.register(fastifyCookie);
 if (!process.env.JWT_SECRET) {
   throw new Error("JWT_SECRET is not defined in the environment variables");
 }
@@ -38,7 +40,7 @@ fastify.register(jwt, {
   sign: { expiresIn: "1h" }, // Thời gian hết hạn Access Token
 });
 fastify.register(cors, {
-  origin: process.env.CLIENT_URL || "*", // Cho phép client kết nối
+  origin: process.env.CLIENT_URL, // Cho phép client kết nối
   credentials: true, // Hỗ trợ gửi cookie & header xác thực
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE"], // Chỉ định phương thức được phép
   allowedHeaders: ["Content-Type", "Authorization"], // Header cho phép gửi
@@ -48,6 +50,7 @@ fastify.register(fastifyMultipart, {
     fileSize: 500 * 1024 * 1024, // 500MB
   },
 });
+
 fastify.get("/", async () => {
   return { message: "Hello Fastify!" };
 });
