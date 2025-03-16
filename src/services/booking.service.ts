@@ -32,6 +32,7 @@ const getBookingById = async (bookingId: string) => {
       status: true,
       startDate: true,
       endDate: true,
+      pickUp: true,
       user: {
         select: {
           firstName: true,
@@ -90,7 +91,8 @@ const getUserBookings = async (userId: string) => {
 // 📌 Create Booking
 const bookingCar = async (bookingData: BookingInput, userId: string) => {
   const validatedData = createBookingSchema.parse(bookingData);
-  console.log("Check userId", userId);
+
+  // Kiểm tra user tồn tại
   const userExist = await prisma.user.findFirst({
     where: { id: userId },
   });
@@ -99,7 +101,7 @@ const bookingCar = async (bookingData: BookingInput, userId: string) => {
   }
 
   return await prisma.$transaction(async (tx) => {
-    // Kiểm tra xem xe đã bị đặt trong khoảng thời gian này chưa
+    // Kiểm tra xe có bị đặt trùng không
     const existingBooking = await tx.booking.findFirst({
       where: {
         carId: validatedData.carId,
@@ -114,20 +116,26 @@ const bookingCar = async (bookingData: BookingInput, userId: string) => {
       throw new Error("This car has been booked during this time period!");
     }
 
-    // Tạo OTP
+    // Tạo OTP (6 chữ số)
     // const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    // const otpExpires = new Date(Date.now() + 5 * 60 * 1000);
+    // const otpExpires = new Date(Date.now() + 5 * 60 * 1000); // OTP hết hạn sau 5 phút
 
-    // Tạo đơn đặt xe mới
+    // Tạo đơn đặt xe nhưng chưa xác nhận
     const booking = await tx.booking.create({
       data: {
         userId: userId,
         carId: validatedData.carId,
-        pickUp: validatedData.pickUpLocation,
+        pickUp: validatedData.pickUp,
         startDate: new Date(validatedData.startDate),
         endDate: new Date(validatedData.endDate),
+        // otp,
+        // otpExpires,
+        status: "PENDING", // Đơn hàng chưa được xác nhận
       },
     });
+
+    // Gửi OTP qua email
+    // await sendOTP(userExist.email, otp);
 
     return createResponse(
       true,

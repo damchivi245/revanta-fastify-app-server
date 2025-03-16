@@ -3,7 +3,7 @@ import { z } from "zod";
 export const createBookingSchema = z
   .object({
     carId: z.string().uuid(),
-    pickUpLocation: z.string(),
+    pickUp: z.string(),
     startDate: z
       .string()
       .transform((val) => new Date(val))
