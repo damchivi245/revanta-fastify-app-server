@@ -2,7 +2,9 @@ import { z } from "zod";
 
 export const createBookingSchema = z
   .object({
+    id: z.string().uuid(),
     carId: z.string().uuid(),
+
     pickUp: z.string(),
     startDate: z
       .string()

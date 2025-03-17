@@ -117,8 +117,8 @@ const bookingCar = async (bookingData: BookingInput, userId: string) => {
     }
 
     // Tạo OTP (6 chữ số)
-    // const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    // const otpExpires = new Date(Date.now() + 5 * 60 * 1000); // OTP hết hạn sau 5 phút
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpExpires = new Date(Date.now() + 5 * 60 * 1000); // OTP hết hạn sau 5 phút
 
     // Tạo đơn đặt xe nhưng chưa xác nhận
     const booking = await tx.booking.create({
@@ -128,14 +128,14 @@ const bookingCar = async (bookingData: BookingInput, userId: string) => {
         pickUp: validatedData.pickUp,
         startDate: new Date(validatedData.startDate),
         endDate: new Date(validatedData.endDate),
-        // otp,
-        // otpExpires,
+        otp: hashOTP(otp),
+        otpExpires,
         status: "PENDING", // Đơn hàng chưa được xác nhận
       },
     });
 
     // Gửi OTP qua email
-    // await sendOTP(userExist.email, otp);
+    await sendOTP(userExist.email, otp);
 
     return createResponse(
       true,
