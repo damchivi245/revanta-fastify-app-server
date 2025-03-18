@@ -101,7 +101,19 @@ export const loginUserService = async (
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 ngày
   });
 
-  return createResponse(true, "Login successfully", { accessToken });
+  return createResponse(true, "Login successfully", {
+    accessToken,
+    refreshToken,
+  });
+};
+
+// 📌 Đăng xuất
+export const logoutService = async (
+  request: FastifyRequest,
+  reply: FastifyReply
+) => {
+  reply.clearCookie("refreshToken", { path: "/" }); // Xóa cookie refresh token
+  return reply.send({ message: "Logged out" });
 };
 
 /**
@@ -144,10 +156,17 @@ export const refreshTokenService = async (
       refreshToken,
       process.env.REFRESH_JWT_SECRET!
     ) as jwt.JwtPayload;
+    console.log("Check decoded", decoded);
 
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+    });
+    if (!user) {
+      throw new Error("User not found");
+    }
     // ✅ Tạo Access Token mới
     const newAccessToken = jwt.sign(
-      { id: decoded.id },
+      { id: decoded.id, role: user.role },
       process.env.JWT_SECRET!,
       { expiresIn: "1h" }
     );
@@ -167,7 +186,6 @@ export const refreshTokenService = async (
       accessToken: newAccessToken,
     };
   } catch (error: any) {
-    // ❌ Nếu Refresh Token hết hạn hoặc không hợp lệ, xóa cookie
     reply.clearCookie("refreshToken", { path: "/" });
 
     return reply.status(401).send({

@@ -14,11 +14,11 @@ export default async function authRoutes(fastify: FastifyInstance) {
         authController.getUserByToken
       );
 
-      /**
-       * 📌 POST Method
-       */
+      // 📌 POST Method
       auth.post("/register", authController.registerUser);
       auth.post("/login", authController.loginUser);
+      auth.post("/logout", authController.logoutUser);
+
       auth.post("/verify-otp", authController.verifyOTP);
       auth.post("/refresh-token", authController.refreshToken);
     },

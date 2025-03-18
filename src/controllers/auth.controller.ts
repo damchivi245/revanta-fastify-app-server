@@ -5,6 +5,7 @@ import {
   verifyOTPService,
   refreshTokenService,
   me,
+  logoutService,
 } from "../services/auth.service";
 import { tryCatchError, tryCatchWrapper } from "../utils/tryCatchWrapper";
 import { CreateUserInput, LoginUserInput } from "../models/user.schema";
@@ -36,6 +37,11 @@ const loginUser = async (
   return reply.code(201).send(result);
 };
 
+const logoutUser = async (request: FastifyRequest, reply: FastifyReply) => {
+  const result = await logoutService(request, reply);
+  return reply.code(201).send(result);
+};
+
 const verifyOTP = async (
   request: FastifyRequest<{ Body: VerifyOTPBody }>,
   reply: FastifyReply
@@ -45,7 +51,7 @@ const verifyOTP = async (
 };
 
 const refreshToken = async (request: FastifyRequest, reply: FastifyReply) => {
-  const result = await refreshTokenService(request, reply); // Truyền toàn bộ request và reply
+  const result = await refreshTokenService(request, reply);
   return reply.code(201).send(result);
 };
 
@@ -57,6 +63,8 @@ const getUserByToken = async (request: FastifyRequest, reply: FastifyReply) => {
 const authController = {
   registerUser: tryCatchWrapper(tryCatchError(registerUser)),
   loginUser: tryCatchWrapper(tryCatchError(loginUser)),
+  logoutUser: tryCatchWrapper(tryCatchError(logoutUser)),
+
   verifyOTP: tryCatchWrapper(tryCatchError(verifyOTP)),
   refreshToken: tryCatchWrapper(tryCatchError(refreshToken)),
   getUserByToken: tryCatchWrapper(tryCatchError(getUserByToken)),
