@@ -156,6 +156,9 @@ const verifyBookingOTP = async (bookingId: string, otp: string) => {
     !booking.otpExpires ||
     new Date() > booking.otpExpires
   ) {
+    await prisma.booking.delete({
+      where: { id: bookingId },
+    });
     throw new Error("OTP code is invalid or expired!");
   }
 

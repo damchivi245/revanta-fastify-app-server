@@ -15,12 +15,36 @@ const getAllPayments = async () => {
 // 📌 Fetch user payments by ID
 const getUserPayments = async (userId: string) => {
   const payments = await prisma.payment.findMany({
-    where: { booking: { userId } }, // Chỉ lấy payment thuộc về user đó
+    where: { booking: { userId } },
     select: {
       id: true,
       amount: true,
       method: true,
       status: true,
+      booking: {
+        select: {
+          pickUp: true,
+          startDate: true,
+          endDate: true,
+          user: {
+            select: {
+              firstName: true,
+              lastName: true,
+              phone: true,
+              email: true,
+              address: true,
+            },
+          },
+          car: {
+            select: {
+              name: true,
+              image: true,
+              model3d: true,
+              price: true,
+            },
+          },
+        },
+      },
       createdAt: true,
     },
   });
@@ -30,6 +54,16 @@ const getUserPayments = async (userId: string) => {
   return createResponse(true, "Fetch user payments successfully", payments);
 };
 
+// 📌 Fetch Payment by ID
+const getPaymentById = async (paymentId: string) => {
+  const payment = await prisma.payment.findUnique({
+    where: { id: paymentId },
+  });
+  if (!payment) {
+    return createResponse(false, "Payment not found");
+  }
+  return createResponse(true, "Fetch payment successfully", payment);
+};
 // 📌 Create Payment
 const createPayment = async (paymentData: CreatePaymentInput) => {
   // Validate dữ liệu đầu vào
@@ -41,11 +75,26 @@ const createPayment = async (paymentData: CreatePaymentInput) => {
       where: { id: validatedData.bookingId },
     });
 
+    console.log("Check booking", booking);
+
     if (!booking) {
       throw new Error("Booking not found!");
     }
 
-    // Kiểm tra xem booking đã có payment chưa (vì bookingId là unique)
+    // Nếu booking chưa được xác nhận, xóa nó và dừng transaction
+    if (booking.status !== "CONFIRMED") {
+      await tx.payment.deleteMany({
+        where: { bookingId: validatedData.bookingId },
+      });
+
+      await tx.booking.delete({
+        where: { id: validatedData.bookingId },
+      });
+
+      throw new Error("Booking is not confirmed and has been removed!");
+    }
+
+    // Kiểm tra xem booking đã có payment chưa
     const existingPayment = await tx.payment.findUnique({
       where: { bookingId: validatedData.bookingId },
     });
@@ -65,6 +114,7 @@ const createPayment = async (paymentData: CreatePaymentInput) => {
         amount: validatedData.amount,
         status: "PENDING",
         method: validatedData.method,
+        userId: booking.userId, // Assuming `userId` is available in the `booking` object
       },
     });
 
@@ -72,8 +122,50 @@ const createPayment = async (paymentData: CreatePaymentInput) => {
   });
 };
 
+const refundPayment = async (paymentId: string) => {
+  const payment = await prisma.payment.findUnique({
+    where: { id: paymentId },
+  });
+
+  if (!payment) {
+    return createResponse(false, "Payment not found!");
+  }
+
+  if (payment.status === "COMPLETED") {
+    return createResponse(false, "Payment has been completed!");
+  }
+
+  const updatedPayment = await prisma.payment.update({
+    where: { id: paymentId },
+    data: { status: "REFUNDED" },
+  });
+
+  return createResponse(true, "Payment deleted successfully!", updatedPayment);
+};
+
+const cancelPayment = async (paymentId: string) => {
+  const payment = await prisma.payment.findUnique({
+    where: { id: paymentId },
+  });
+  if (!payment) {
+    return createResponse(false, "Payment not found!");
+  }
+  if (payment.status === "COMPLETED") {
+    return createResponse(false, "Payment has been completed!");
+  }
+  const updatedPayment = await prisma.payment.update({
+    where: { id: paymentId },
+    data: { status: "FAILED" },
+  });
+
+  return createResponse(true, "Payment deleted successfully!", updatedPayment);
+};
+
 export const PaymentService = {
   createPayment,
   getUserPayments,
   getAllPayments,
+  getPaymentById,
+  refundPayment,
+  cancelPayment,
 };

@@ -8,11 +8,13 @@ export default async function paymentRoutes(fastify: FastifyInstance) {
       payment.addHook("preHandler", verifyToken);
       // 📌 GET Method
       payment.get("/", paymentController.getAllPayments);
-      payment.get("/:id", paymentController.getUserPayments);
+      payment.get("/user-payments", paymentController.getUserPayments);
+      payment.get("/:paymentId", paymentController.getPaymentById);
 
       // 📌 POST Method
       payment.post("/", paymentController.createPayment);
-
+      payment.post("/refund/:paymentId", paymentController.refundPayment);
+      payment.post("/cancel/:paymentId", paymentController.cancelPayment);
       //📌 PATCH Method
 
       //📌 DELETE Method

@@ -13,6 +13,7 @@ import carRoutes from "./src/routes/car.routes";
 import bookingRoutes from "./src/routes/booking.routes";
 import paymentRoutes from "./src/routes/payment.routes";
 import locationRoutes from "./src/routes/location.routes";
+import statsRoutes from "./src/routes/stats.routes";
 
 dotenv.config();
 
@@ -50,6 +51,7 @@ fastify.register(fastifyMultipart, {
     fileSize: 500 * 1024 * 1024, // 500MB
   },
 });
+fastify.register(statsRoutes);
 
 fastify.get("/", async () => {
   return { message: "Hello Fastify!" };

@@ -222,13 +222,14 @@ const updateCarModel3d = async (carId: string, file: MultipartFile) => {
   if (!file) {
     throw new Error("No file uploaded!");
   }
-
+  const cloudinaryConfig = await cloudinary.api.usage();
+  console.log("Cloudinary Upload Limit: ", cloudinaryConfig);
   return new Promise((resolve, reject) => {
     const uploadStream = cloudinary.uploader.upload_stream(
       {
         folder: "car_models",
-        resource_type: "raw", // Định dạng file 3D
-        format: "glb", // Giữ đúng định dạng
+        resource_type: "raw",
+        format: "glb",
       },
       async (error, uploadResult) => {
         if (error) {

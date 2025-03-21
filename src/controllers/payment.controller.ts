@@ -21,11 +21,38 @@ const getAllPayments = async (
 };
 
 const getUserPayments = async (
-  request: FastifyRequest<{ Params: { userId: string } }>,
+  request: FastifyRequest,
   reply: FastifyReply
 ) => {
-  const { userId } = request.params;
-  const result = await PaymentService.getUserPayments(userId);
+  const { id } = request.user;
+  const result = await PaymentService.getUserPayments(id);
+  return reply.code(201).send(result);
+};
+
+const getPaymentById = async (
+  request: FastifyRequest<{ Params: { paymentId: string } }>,
+  reply: FastifyReply
+) => {
+  const { paymentId } = request.params;
+  const result = await PaymentService.getPaymentById(paymentId);
+  return reply.code(201).send(result);
+};
+
+const cancelPayment = async (
+  request: FastifyRequest<{ Params: { paymentId: string } }>,
+  reply: FastifyReply
+) => {
+  const { paymentId } = request.params;
+  const result = await PaymentService.cancelPayment(paymentId);
+  return reply.code(201).send(result);
+};
+
+const refundPayment = async (
+  request: FastifyRequest<{ Params: { paymentId: string } }>,
+  reply: FastifyReply
+) => {
+  const { paymentId } = request.params;
+  const result = await PaymentService.refundPayment(paymentId);
   return reply.code(201).send(result);
 };
 
@@ -33,6 +60,9 @@ const paymentController = {
   createPayment: tryCatchWrapper(tryCatchError(createPayment)),
   getUserPayments: tryCatchWrapper(tryCatchError(getUserPayments)),
   getAllPayments: tryCatchWrapper(tryCatchError(getAllPayments)),
+  cancelPayment: tryCatchWrapper(tryCatchError(cancelPayment)),
+  refundPayment: tryCatchWrapper(tryCatchError(refundPayment)),
+  getPaymentById: tryCatchWrapper(tryCatchError(getPaymentById)),
 };
 
 export default paymentController;

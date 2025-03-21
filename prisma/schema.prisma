@@ -34,6 +34,8 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  Payment Payment[]
+
   bookings Booking[]
 }
 
@@ -93,7 +95,7 @@ model Booking {
   otpExpires DateTime?
   createdAt  DateTime      @default(now())
 
-  payment Payment?
+  payment Payment? 
 }
 
 enum CarStatus {
@@ -116,6 +118,8 @@ model Payment {
   amount    Float
   status    PaymentStatus @default(PENDING)
   method    PaymentMethod
+  userId     String
+  user       User          @relation(fields: [userId], references: [id])
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
 }
