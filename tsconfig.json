@@ -14,5 +14,5 @@
     "module": "CommonJS",
     "target": "ES6",
   },
-  "include": ["src/**/*", "src/types/fastify.d.ts", "prisma/**/*"]
+  "include": ["src/**/*", "types/fastify.d.ts", "prisma/**/*"]
 }
