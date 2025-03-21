@@ -66,8 +66,8 @@ fastify.register(paymentRoutes); // Register the payment routes
 fastify.register(locationRoutes); // Register the location routes
 
 const PORT = Number(process.env.PORT);
-
-fastify.listen({ port: PORT }, (err, address) => {
+const HOST = "0.0.0.0";
+fastify.listen({ port: PORT, host: HOST }, (err, address) => {
   if (err) {
     fastify.log.error(err);
     process.exit(1);
