@@ -11,8 +11,10 @@
       "allowSyntheticDefaultImports": true,
     "skipLibCheck": true,
     "outDir": "./dist",
+    "rootDir": "./",
     "module": "CommonJS",
     "target": "ES6",
+    
   },
   "include": ["src/**/*", "types/fastify.d.ts", "prisma/**/*"]
 }
