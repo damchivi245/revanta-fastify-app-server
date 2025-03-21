@@ -12,7 +12,7 @@
     "skipLibCheck": true,
     "outDir": "./dist",
     "module": "CommonJS",
-    "target": "ES6"
+    "target": "ES6",
   },
   "include": ["src/**/*", "src/types/fastify.d.ts", "prisma/**/*"]
 }
