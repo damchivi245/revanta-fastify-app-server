@@ -37,10 +37,12 @@ export const checkRole = (allowedRoles: string[]) => {
       return reply.status(401).send({ error: "Unauthorized" });
     }
 
-    if (!allowedRoles.includes(request.user.role)) {
+    if (!allowedRoles.includes((request.user as { role: string }).role)) {
       return reply.status(403).send({
         error: "Forbidden",
-        message: `Your role '${request.user.role}' does not have permission`,
+        message: `Your role '${
+          (request.user as { role: string }).role
+        }' does not have permission`,
       });
     }
   };
