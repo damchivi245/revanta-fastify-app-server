@@ -9,7 +9,7 @@ import {
 } from "../models/car.schema";
 import fs from "fs/promises";
 import path from "path";
-import mime from "mime-types";
+import * as mime from "mime-types";
 
 import { MultipartFile } from "@fastify/multipart";
 import cloudinary from "../config/cloudinary";
