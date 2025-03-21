@@ -36,7 +36,7 @@ export const checkRole = (allowedRoles: string[]) => {
     if (!request.user) {
       return reply.status(401).send({ error: "Unauthorized" });
     }
-    console.log("Check request.user.role", request.user);
+
     if (!allowedRoles.includes(request.user.role)) {
       return reply.status(403).send({
         error: "Forbidden",

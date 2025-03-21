@@ -24,7 +24,7 @@ const getUserPayments = async (
   request: FastifyRequest,
   reply: FastifyReply
 ) => {
-  const { id } = request.user;
+  const { id } = request.user as { id: string };
   const result = await PaymentService.getUserPayments(id);
   return reply.code(201).send(result);
 };

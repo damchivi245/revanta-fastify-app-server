@@ -1,8 +1,11 @@
-// import { PrismaClient } from "@prisma/client";
-// import { FastifyInstance } from "fastify";
+import { JwtPayload } from "jsonwebtoken";
+import { FastifyRequest } from "fastify";
 
-// declare module "fastify" {
-//   interface FastifyInstance {
-//     prisma: PrismaClient;
-//   }
-// }
+declare module "fastify" {
+  interface FastifyRequest {
+    user?: JwtPayload & {
+      id: string;
+      role: string;
+    };
+  }
+}
