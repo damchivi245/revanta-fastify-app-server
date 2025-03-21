@@ -196,7 +196,8 @@ export const refreshTokenService = async (
 };
 
 export const me = async (request: FastifyRequest) => {
-  const userId = request.user.id as string;
+  const userType = request.user as { id: string; role: string };
+  const userId = userType.id;
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
