@@ -7,13 +7,13 @@ import jwt from "@fastify/jwt";
 import auth from "@fastify/auth";
 import fastifyMultipart from "@fastify/multipart";
 
-import authRoutes from "./src/routes/auth.routes";
-import userRoutes from "./src/routes/user.routes";
-import carRoutes from "./src/routes/car.routes";
-import bookingRoutes from "./src/routes/booking.routes";
-import paymentRoutes from "./src/routes/payment.routes";
-import locationRoutes from "./src/routes/location.routes";
-import statsRoutes from "./src/routes/stats.routes";
+import authRoutes from "./routes/auth.routes";
+import userRoutes from "./routes/user.routes";
+import carRoutes from "./routes/car.routes";
+import bookingRoutes from "./routes/booking.routes";
+import paymentRoutes from "./routes/payment.routes";
+import locationRoutes from "./routes/location.routes";
+import statsRoutes from "./routes/stats.routes";
 
 dotenv.config();
 
