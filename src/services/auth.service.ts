@@ -37,21 +37,17 @@ export const registerUserService = async (userData: CreateUserInput) => {
     },
   });
 
-  const otp = Math.floor(100000 + Math.random() * 900000).toString();
-  const otpExpires = new Date(Date.now() + 5 * 60 * 1000);
+  // const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  // const otpExpires = new Date(Date.now() + 5 * 60 * 1000);
 
-  await prisma.user.update({
-    where: { email: validatedData.email },
-    data: { otp: hashOTP(otp), otpExpires },
-  });
+  // await prisma.user.update({
+  //   where: { email: validatedData.email },
+  //   data: { otp: hashOTP(otp), otpExpires },
+  // });
 
-  await sendOTP(validatedData.email, otp);
+  // await sendOTP(validatedData.email, otp);
 
-  return createResponse(
-    true,
-    "Registration completed successfully. OTP has been sent to your email.",
-    user
-  );
+  return createResponse(true, "Registration completed successfully.", user);
 };
 
 /**
