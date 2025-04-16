@@ -16,6 +16,6 @@ ping_render:
         echo "👉 Pinging $url"
         curl -s -o /dev/null -w "%{http_code} - %{time_total}s\n" "$url"
       done
-    - echo " Hoàn tất ping"
+    - echo "Hoàn tất ping"
   only:
     - schedules
