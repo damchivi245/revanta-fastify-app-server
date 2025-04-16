@@ -6,16 +6,16 @@ stages:
 ping_render:
   stage: ping
   script:
-    - echo "🔁 Bắt đầu ping..."
+    - echo "Bắt đầu ping..."
     - |
       urls=(
-        "https://your-backend.onrender.com"
-        "https://your-frontend.vercel.app/api/health"
+        "https://revanta-fastify-app.onrender.com"
+        "https://revanta-booking.vercel.app/products"
       )
       for url in "${urls[@]}"; do
         echo "👉 Pinging $url"
         curl -s -o /dev/null -w "%{http_code} - %{time_total}s\n" "$url"
       done
-    - echo "✅ Hoàn tất ping"
+    - echo " Hoàn tất ping"
   only:
     - schedules
