@@ -1,0 +1,50 @@
+image: node:latest
+
+services:
+  - mysql:latest
+  - redis:latest
+  - postgres:latest
+
+cache:
+  paths:
+    - node_modules/
+
+stages:
+  - test
+  - deploy
+  - ping
+
+test_async:
+  stage: test
+  script:
+    - npm install
+    - node ./specs/start.js ./specs/async.spec.js
+
+test_db:
+  stage: test
+  script:
+    - npm install
+    - node ./specs/start.js ./specs/db-postgres.spec.js
+
+deploy:
+  stage: deploy
+  script:
+    - echo "Define your deployment script!"
+  environment: production
+
+ping_render:
+  stage: ping
+  script:
+    - echo "🔁 Bắt đầu ping..."
+    - |
+      urls=(
+        "https://your-backend.onrender.com"
+        "https://your-frontend.vercel.app/api/health"
+      )
+      for url in "${urls[@]}"; do
+        echo "👉 Pinging $url"
+        curl -s -o /dev/null -w "%{http_code} - %{time_total}s\n" "$url"
+      done
+    - echo "✅ Hoàn tất ping"
+  only:
+    - schedules
